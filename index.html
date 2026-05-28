@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>المصمم النبوي الفاخر - تصميم بطاقات أحاديث نبوية احترافية 4K</title>
+    <link rel="manifest" href="manifest.json" />
+    <link rel="icon" type="image/png" href="icons.png" />
+    <meta name="theme-color" content="#043927" />
+    <meta
+      name="robots"
+      content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+    />
+
+    <!-- تحسين سرعة جلب الموارد الخارجية -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+    <meta
+      name="description"
+      content="أداة احترافية مجانية لتصميم بطاقات الأحاديث النبوية الشريفة بجودة عالية 4K. اختر من بين قوالب إسلامية فاخرة، وخصص الخطوط والألوان لنشر السنة النبوية."
+    />
+    <meta
+      name="keywords"
+      content="تصميم كروت إسلامية, أحاديث نبوية, مصمم أحاديث, بطاقات دعوية, زخرفة إسلامية, انشر سنة النبي"
+    />
+    <meta name="author" content="المصمم النبوي" />
+    <link
+      rel="canonical"
+      href="https://al-bahnabwi.github.io/nabawi-designer/"
+    />
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:url"
+      content="https://al-bahnabwi.github.io/nabawi-designer/"
+    />
+    <meta
+      property="og:title"
+      content="المصمم النبوي الفاخر - بطاقات أحاديث احترافية"
+    />
+    <meta
+      property="og:description"
+      content="صمم بطاقات الأحاديث النبوية بلمسة فنية فاخرة وجودة 4K."
+    />
+    <meta
+      property="og:image"
+      content="https://al-bahnabwi.github.io/nabawi-designer/icons.png"
+    />
+
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image" />
+    <meta property="twitter:title" content="المصمم النبوي الفاخر" />
+    <meta
+      property="twitter:description"
+      content="أداة تصميم بطاقات الأحاديث النبوية بجودة عالية."
+    />
+
+    <link
+      href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Tajawal:wght@400;700&family=Cairo:wght@700&display=swap"
+      rel="stylesheet"
+      media="print"
+      onload="this.media = 'all'"
+    />
+    <noscript
+      ><link
+        href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Tajawal:wght@400;700&family=Cairo:wght@700&display=swap"
+        rel="stylesheet"
+    /></noscript>
+
+    <link rel="stylesheet" href="style.css" />
+
+    <!-- Structured Data (Schema.org) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "المصمم النبوي الفاخر",
+        "description": "أداة ويب لتصميم بطاقات الأحاديث النبوية الشريفة بزخارف إسلامية.",
+        "url": "https://al-bahnabwi.github.io/nabawi-designer/",
+        "applicationCategory": "DesignApplication",
+        "operatingSystem": "All",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "featureList": "تصميم بجودة 4K, دعم الخطوط العربية, ثيمات إسلامية عريقة, تصدير لمواقع التواصل"
+      }
+    </script>
+  </head>
+  <body>
+    <main class="app-wrapper">
+      <header class="main-header">
+        <div class="logo">
+          <img src="icons.png" alt="شعار المصمم النبوي" />
+        </div>
+        <h1>المصمم النبوي الفاخر</h1>
+        <p>تصاميم إبداعية للأحاديث الشريفة بجودة 4K</p>
+      </header>
+
+      <div class="main-content">
+        <!-- قسم التحكم (Sidebar) -->
+        <aside class="editor-sidebar">
+          <section class="control-group">
+            <h3><span class="icon">📝</span> محتوى الحديث</h3>
+            <label for="cardText">نص الحديث الشريف:</label>
+            <textarea
+              id="cardText"
+              placeholder="اكتب الحديث هنا..."
+              oninput="drawCanvas()"
+              aria-label="نص الحديث الشريف"
+            >
+قال رسول الله ﷺ: "إنما الأعمال بالنيات، وإنما لكل امرئ ما نوى..."</textarea
+            >
+
+            <label for="cardSource">المصدر أو الراوي:</label>
+            <input
+              type="text"
+              id="cardSource"
+              placeholder="مثلاً: رواه البخاري"
+              value="متفق عليه"
+              oninput="drawCanvas()"
+              aria-label="مصدر الحديث أو الراوي"
+            />
+          </section>
+
+          <section class="control-group">
+            <h3><span class="icon">✨</span> التنسيق البصري</h3>
+
+            <label for="themeSelect">اختر نمطاً (ثيم):</label>
+            <select id="themeSelect" onchange="applyTheme()">
+              <option value="emerald">الزمردي (الافتراضي)</option>
+              <option value="abbasid">العباسي (أسود وذهبي)</option>
+              <option value="andalusian">الأندلسي (كريمي وأخضر)</option>
+              <option value="ottoman">العثماني (أحمر ملكي)</option>
+            </select>
+
+            <label for="formatSelect">حجم البطاقة (المنصة):</label>
+            <select id="formatSelect" onchange="applyFormat()">
+              <option value="square">منشور مربع (1:1) - إنستجرام/فيسبوك</option>
+              <option value="story">قصة (9:16) - ستوري/سناب/واتساب</option>
+              <option value="portrait">بورتريه (4:5) - فيسبوك/إنستجرام</option>
+            </select>
+
+            <div class="input-row">
+              <div>
+                <label>الخلفية:</label>
+                <input
+                  type="color"
+                  id="bgColor"
+                  value="#043927"
+                  onchange="drawCanvas()"
+                />
+              </div>
+              <div>
+                <label>لون الخط:</label>
+                <input
+                  type="color"
+                  id="textColor"
+                  value="#ffffff"
+                  onchange="drawCanvas()"
+                />
+              </div>
+              <div>
+                <label>الزخارف:</label>
+                <input
+                  type="color"
+                  id="accentColor"
+                  value="#d4af37"
+                  onchange="drawCanvas()"
+                />
+              </div>
+            </div>
+
+            <label for="fontFamily">نوع الخط العربي:</label>
+            <select id="fontFamily" onchange="drawCanvas()">
+              <option value="'Amiri', serif">خط أميري (أصيل)</option>
+              <option value="'Tajawal', sans-serif">خط تجوال (حديث)</option>
+              <option value="'Cairo', sans-serif">خط كايرو (واضح)</option>
+            </select>
+
+            <label for="textureIntensity">شدة الملمس الرخامي:</label>
+            <div class="range-container">
+              <input
+                type="range"
+                id="textureIntensity"
+                min="0"
+                max="100"
+                value="25"
+                oninput="drawCanvas()"
+              />
+            </div>
+
+            <label for="fontSize">حجم الخط:</label>
+            <div class="range-container">
+              <input
+                type="range"
+                id="fontSize"
+                min="20"
+                max="100"
+                value="50"
+                oninput="drawCanvas()"
+              />
+            </div>
+          </section>
+
+          <button id="installBtn" class="btn-install" style="display: none">
+            <span>تثبيت التطبيق على الجهاز</span> 📱
+          </button>
+
+          <button class="btn-download" onclick="downloadCard()">
+            <span>حفظ البطاقة للتحميل</span> 📥
+          </button>
+        </aside>
+
+        <!-- قسم المعاينة (Preview) -->
+        <section class="preview-area">
+          <div class="canvas-container">
+            <canvas id="cardCanvas" width="1080" height="1080"></canvas>
+          </div>
+          <p class="helper-text">يتم تحديث المعاينة تلقائياً عند التعديل</p>
+        </section>
+      </div>
+
+      <footer class="main-footer">
+        <div class="footer-content">
+          <p>اللهم اجعل هذا العمل خالصاً لوجهك الكريم</p>
+          <div class="seo-tagline">
+            أفضل أداة مجانية لتصميم ونشر الأحاديث النبوية الشريفة •
+            <span>المصمم النبوي 2026</span>
+          </div>
+        </div>
+      </footer>
+    </main>
+
+    <!-- نافذة التذكير بالصلاة على النبي -->
+    <div id="salatModal" class="modal-overlay">
+      <div class="modal-content">
+        <div class="modal-icon">📿</div>
+        <h2>تذكير بالصلاة على النبي</h2>
+        <p>
+          قال ﷺ: "مَنْ صَلَّى عَلَيَّ صَلَاةً صَلَّى اللَّهُ عَلَيْهِ بِهَا
+          عَشْرًا"
+        </p>
+        <button onclick="closeSalatModal()" class="btn-download">
+          اللهم صلِّ وسلم على نبينا محمد
+        </button>
+      </div>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+      if ("service-worker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker
+            .register("sw.js")
+            .then((reg) => console.log("Service Worker Registered"))
+            .catch((err) => console.log("Service Worker Failed", err));
+        });
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "المصمم النبوي الفاخر",
+  "short_name": "المصمم النبوي",
+  "description": "أداة احترافية لتصميم بطاقات الأحاديث النبوية بجودة 4K",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#021a11",
+  "theme_color": "#043927",
+  "icons": [
+    {
+      "src": "icons.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
