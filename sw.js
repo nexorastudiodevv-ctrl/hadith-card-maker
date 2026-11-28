@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nabawi-v2';
+const CACHE_NAME = 'nabawi-v4';
 const assets = [
     'index.html',
     'style.css',

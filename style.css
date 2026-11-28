@@ -161,6 +161,50 @@ body {
 .preset-preview.red { background: linear-gradient(135deg, #4a0404 55%, #d4af37 56%, #7a1010 65%); }
 .preset-preview.custom { background: linear-gradient(135deg, #315c75 55%, #ffffff 56%, #d4af37 65%); }
 
+.occasion-presets {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.occasion-preset {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    border: 1px solid rgba(197, 160, 89, 0.4);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.72);
+    color: var(--primary-green);
+    padding: 6px;
+    cursor: pointer;
+    font: 700 0.8rem 'Tajawal', sans-serif;
+}
+
+.occasion-preset:hover,
+.occasion-preset.active {
+    border-color: var(--gold-bright);
+    box-shadow: 0 5px 12px rgba(4, 57, 39, 0.12);
+}
+
+.occasion-swatch {
+    display: grid;
+    place-items: center;
+    flex: 0 0 30px;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    color: #fff;
+    font-size: 1.15rem;
+}
+
+.occasion-swatch.ramadan { background: #193958; color: #f5d477; }
+.occasion-swatch.friday { background: #07533f; color: #e7c56e; }
+.occasion-swatch.eid { background: #783e73; color: #f7d889; }
+.occasion-swatch.morning { background: #d7a93e; color: #fffdf2; }
+.occasion-swatch.evening { background: #34365f; color: #e9d8a2; }
+
 .save-preset-button {
     width: 100%;
     min-height: 40px;
@@ -177,6 +221,84 @@ body {
 .save-preset-button.saved {
     border-style: solid;
     background: rgba(4, 57, 39, 0.08);
+}
+
+.project-manager {
+    margin: 16px 0;
+    padding: 14px;
+    border: 1px solid rgba(197, 160, 89, 0.35);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.45);
+}
+
+.project-manager label {
+    margin-top: 8px;
+}
+
+.project-manager input,
+.project-manager select {
+    margin-bottom: 4px;
+}
+
+.project-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 6px;
+}
+
+.project-actions button {
+    min-height: 38px;
+    border: 1px solid var(--gold);
+    border-radius: 9px;
+    background: #fff;
+    color: var(--primary-green);
+    cursor: pointer;
+    font: 700 0.95rem 'Tajawal', sans-serif;
+}
+
+.undo-button {
+    width: 100%;
+    min-height: 42px;
+    margin: 12px 0;
+    border: 1px solid rgba(4, 57, 39, 0.28);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--primary-green);
+    cursor: pointer;
+    font: 700 1rem 'Tajawal', sans-serif;
+}
+
+.undo-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.app-toast {
+    position: fixed;
+    z-index: 5000;
+    inset-inline: 16px;
+    bottom: 20px;
+    width: fit-content;
+    max-width: min(460px, calc(100vw - 32px));
+    margin-inline: auto;
+    padding: 12px 18px;
+    border: 1px solid var(--gold);
+    border-radius: 12px;
+    background: #073b2c;
+    color: #fff;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+    text-align: center;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(12px);
+    transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s;
+}
+
+.app-toast.visible {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
 }
 
 .watermark-option {
@@ -220,6 +342,41 @@ canvas {
     max-width: 100%;
     height: auto;
     border-radius: 10px;
+}
+
+.preview-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 16px;
+    color: #fff;
+    font-weight: 700;
+}
+
+.preview-controls button {
+    border: 1px solid var(--gold);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+    padding: 9px 16px;
+    cursor: pointer;
+    font: inherit;
+}
+
+.preview-controls button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.btn-download-secondary {
+    margin-top: 10px;
+    background: linear-gradient(135deg, #7a5a16 0%, #a67c20 100%);
+}
+
+.btn-download-secondary[hidden],
+.preview-controls[hidden] {
+    display: none;
 }
 
 label {
@@ -329,11 +486,31 @@ select:focus {
     .editor-sidebar {
         max-width: 100%;
         padding: 20px;
+        box-sizing: border-box;
     }
 
     .input-row {
-        grid-template-columns: 1fr;
-        /* جعل خيارات الألوان تظهر تحت بعضها في الشاشات الضيقة جداً */
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .main-content,
+    .preview-area {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .canvas-container {
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
+        padding: 8px;
+    }
+
+    .canvas-container canvas {
+        display: block;
+        width: 100%;
+        height: auto;
     }
 
     .library-tools {
@@ -365,6 +542,29 @@ select:focus {
     .header-actions .play-download {
         max-width: 190px;
         margin-inline: auto;
+    }
+}
+
+@media (max-width: 420px) {
+    .app-wrapper {
+        padding-inline: 8px;
+    }
+
+    .editor-sidebar {
+        padding: 14px;
+    }
+
+    .input-row {
+        gap: 5px;
+    }
+
+    .design-presets,
+    .occasion-presets {
+        gap: 6px;
+    }
+
+    .design-preset {
+        font-size: 0.72rem;
     }
 }
 
@@ -647,6 +847,12 @@ select:focus {
     margin-top: 10px;
     color: #65736c;
     font-size: 0.85rem;
+}
+
+.hadith-reference {
+    margin-top: 8px;
+    color: #65736c;
+    font-size: 0.82rem;
 }
 
 .hadith-actions {

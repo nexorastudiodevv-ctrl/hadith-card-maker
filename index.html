@@ -187,7 +187,44 @@
                 <span>تصميمي</span>
               </button>
             </div>
+            <label>قوالب المناسبات:</label>
+            <div class="occasion-presets" aria-label="قوالب المناسبات">
+              <button type="button" class="occasion-preset" data-occasion="ramadan">
+                <span class="occasion-swatch ramadan">☾</span>
+                <span>رمضان</span>
+              </button>
+              <button type="button" class="occasion-preset" data-occasion="friday">
+                <span class="occasion-swatch friday">✦</span>
+                <span>الجمعة</span>
+              </button>
+              <button type="button" class="occasion-preset" data-occasion="eid">
+                <span class="occasion-swatch eid">✧</span>
+                <span>العيد</span>
+              </button>
+              <button type="button" class="occasion-preset" data-occasion="morning">
+                <span class="occasion-swatch morning">☀</span>
+                <span>الصباح</span>
+              </button>
+              <button type="button" class="occasion-preset" data-occasion="evening">
+                <span class="occasion-swatch evening">☾</span>
+                <span>المساء</span>
+              </button>
+            </div>
             <button type="button" id="savePresetBtn" class="save-preset-button">حفظ التصميم الحالي ☆</button>
+
+            <div class="project-manager">
+              <label for="projectName">اسم المشروع:</label>
+              <input type="text" id="projectName" maxlength="40" placeholder="مثال: بطاقة الجمعة" />
+              <button type="button" id="saveProjectBtn" class="save-preset-button">حفظ المشروع</button>
+              <label for="savedProjects">مشاريعي المحفوظة:</label>
+              <select id="savedProjects">
+                <option value="">اختر مشروعًا</option>
+              </select>
+              <div class="project-actions">
+                <button type="button" id="loadProjectBtn">فتح</button>
+                <button type="button" id="deleteProjectBtn">حذف</button>
+              </div>
+            </div>
 
             <label for="themeSelect">اختر نمطاً (ثيم):</label>
             <select id="themeSelect" onchange="applyTheme()">
@@ -275,8 +312,18 @@
             <span>تثبيت التطبيق على الجهاز</span> 📱
           </button>
 
+          <label for="exportFormat">صيغة التصدير:</label>
+          <select id="exportFormat">
+            <option value="image/png">PNG — جودة عالية</option>
+            <option value="image/jpeg">JPG — حجم أصغر</option>
+          </select>
+
+          <button type="button" id="undoBtn" class="undo-button" disabled>تراجع عن آخر تعديل ↶</button>
           <button class="btn-download" onclick="downloadCard()">
             <span>حفظ البطاقة للتحميل</span> 📥
+          </button>
+          <button id="downloadAllCardsBtn" class="btn-download btn-download-secondary" type="button" onclick="downloadAllCards()" hidden>
+            <span>تنزيل كل البطاقات</span> 📚
           </button>
         </aside>
 
@@ -285,7 +332,12 @@
           <div class="canvas-container">
             <canvas id="cardCanvas" width="1080" height="1080"></canvas>
           </div>
-          <p class="helper-text">يتم تحديث المعاينة تلقائياً عند التعديل</p>
+          <div class="preview-controls" id="previewControls" hidden>
+            <button type="button" id="previousCardBtn" aria-label="البطاقة السابقة">→ السابقة</button>
+            <span id="cardPageIndicator" aria-live="polite"></span>
+            <button type="button" id="nextCardBtn" aria-label="البطاقة التالية">التالية ←</button>
+          </div>
+          <p class="helper-text" id="layoutStatus">يتم تحديث المعاينة تلقائياً عند التعديل</p>
         </section>
       </div>
 
@@ -353,6 +405,8 @@
         <div class="hadith-list" id="hadithList"></div>
       </div>
     </div>
+
+    <div id="appToast" class="app-toast" role="status" aria-live="polite"></div>
 
     <script src="script.js"></script>
     <script>

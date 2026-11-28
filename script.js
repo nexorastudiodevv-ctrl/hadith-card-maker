@@ -1,5 +1,13 @@
 const canvas = document.getElementById('cardCanvas');
 const ctx = canvas.getContext('2d');
+let cardPages = [[]];
+let currentCardPage = 0;
+let currentTextFontSize = 50;
+let currentCardHeading = 'الحديث الشريف';
+let currentCardOccasion = null;
+let editorHistory = [];
+let editorHistoryTimer = null;
+let toastTimer = null;
 
 // إعداد ملمس الورق الرخامي (SVG Texture)
 let deferredPrompt;
@@ -89,6 +97,14 @@ const designPresets = {
     red: { theme: 'ottoman', bg: '#4a0404', text: '#ffffff', accent: '#d4af37', font: "'Tajawal', sans-serif", size: 50 }
 };
 
+const occasionTemplates = {
+    ramadan: { heading: 'رمضان كريم', theme: 'abbasid', bg: '#142b45', text: '#fff8e6', accent: '#e5c46b', font: "'Amiri', serif", size: 48, texture: 12 },
+    friday: { heading: 'يوم الجمعة', theme: 'emerald', bg: '#064735', text: '#ffffff', accent: '#e1c16e', font: "'Amiri', serif", size: 50, texture: 18 },
+    eid: { heading: 'عيد مبارك', theme: 'ottoman', bg: '#56345d', text: '#fffaf0', accent: '#f0d182', font: "'Amiri', serif", size: 48, texture: 10 },
+    morning: { heading: 'أذكار الصباح', theme: 'andalusian', bg: '#f2e7c9', text: '#294e42', accent: '#b98b35', font: "'Cairo', sans-serif", size: 44, texture: 8 },
+    evening: { heading: 'أذكار المساء', theme: 'abbasid', bg: '#252b4b', text: '#f8f2df', accent: '#d7bd75', font: "'Amiri', serif", size: 46, texture: 14 }
+};
+
 function applyFormat() {
     const selectedFormat = document.getElementById('formatSelect').value;
     const format = formats[selectedFormat];
@@ -97,6 +113,7 @@ function applyFormat() {
     canvas.height = format.h;
 
     drawCanvas();
+    recordEditorState();
 }
 
 function applyDesignPreset(name) {
@@ -109,12 +126,38 @@ function applyDesignPreset(name) {
     document.getElementById('fontFamily').value = preset.font;
     document.getElementById('fontSize').value = preset.size;
     document.getElementById('themeSelect').value = preset.theme;
+    currentCardHeading = 'الحديث الشريف';
+    currentCardOccasion = null;
 
     document.querySelectorAll('.design-preset').forEach((button) => {
         button.classList.toggle('active', button.dataset.preset === name);
     });
+    document.querySelectorAll('.occasion-preset').forEach((button) => button.classList.remove('active'));
 
     drawCanvas();
+    recordEditorState();
+}
+
+function applyOccasionTemplate(name) {
+    const template = occasionTemplates[name];
+    if (!template) return;
+
+    document.getElementById('bgColor').value = template.bg;
+    document.getElementById('textColor').value = template.text;
+    document.getElementById('accentColor').value = template.accent;
+    document.getElementById('fontFamily').value = template.font;
+    document.getElementById('fontSize').value = template.size;
+    document.getElementById('textureIntensity').value = template.texture;
+    document.getElementById('themeSelect').value = template.theme;
+    currentCardHeading = template.heading;
+    currentCardOccasion = name;
+
+    document.querySelectorAll('.occasion-preset').forEach((button) => {
+        button.classList.toggle('active', button.dataset.occasion === name);
+    });
+    document.querySelectorAll('.design-preset').forEach((button) => button.classList.remove('active'));
+    drawCanvas();
+    recordEditorState();
 }
 
 function loadCustomDesignPreset() {
@@ -160,6 +203,178 @@ function saveCustomDesignPreset() {
     }
 }
 
+function readSavedProjects() {
+    try {
+        const projects = JSON.parse(localStorage.getItem('nabawi-projects') || '[]');
+        return Array.isArray(projects) ? projects : [];
+    } catch (error) {
+        console.error('تعذر قراءة المشاريع المحفوظة.', error);
+        return [];
+    }
+}
+
+function refreshSavedProjects(selectedId = '') {
+    const select = document.getElementById('savedProjects');
+    const projects = readSavedProjects();
+    select.replaceChildren(new Option('اختر مشروعًا', ''));
+    projects.forEach((project) => {
+        select.add(new Option(project.name, project.id));
+    });
+    select.value = selectedId;
+}
+
+function captureProjectState() {
+    return {
+        text: document.getElementById('cardText').value,
+        source: document.getElementById('cardSource').value,
+        heading: currentCardHeading,
+        occasion: currentCardOccasion,
+        theme: document.getElementById('themeSelect').value,
+        format: document.getElementById('formatSelect').value,
+        bg: document.getElementById('bgColor').value,
+        textColor: document.getElementById('textColor').value,
+        accent: document.getElementById('accentColor').value,
+        font: document.getElementById('fontFamily').value,
+        fontSize: document.getElementById('fontSize').value,
+        texture: document.getElementById('textureIntensity').value,
+        exportFormat: document.getElementById('exportFormat').value
+    };
+}
+
+function saveProject() {
+    const nameInput = document.getElementById('projectName');
+    const name = nameInput.value.trim();
+    if (!name) {
+        showToast('اكتب اسمًا للمشروع أولًا.');
+        nameInput.focus();
+        return;
+    }
+
+    const projects = readSavedProjects();
+    const project = {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        name,
+        state: captureProjectState()
+    };
+    projects.unshift(project);
+
+    try {
+        localStorage.setItem('nabawi-projects', JSON.stringify(projects));
+    } catch (error) {
+        console.error('تعذر حفظ المشروع في مساحة التخزين المحلية.', error);
+        showToast('لم يُحفظ المشروع. قد تكون مساحة التخزين ممتلئة.');
+        return;
+    }
+
+    refreshSavedProjects(project.id);
+    nameInput.value = '';
+    showToast('تم حفظ المشروع على هذا الجهاز.');
+}
+
+function loadProject() {
+    const project = readSavedProjects().find(
+        (item) => item.id === document.getElementById('savedProjects').value
+    );
+    if (!project) {
+        showToast('اختر مشروعًا محفوظًا لفتحه.');
+        return;
+    }
+
+    clearTimeout(editorHistoryTimer);
+    recordEditorState();
+    restoreEditorState(project.state);
+    recordEditorState();
+    showToast(`تم فتح مشروع «${project.name}».`);
+}
+
+function deleteProject() {
+    const select = document.getElementById('savedProjects');
+    if (!select.value) {
+        showToast('اختر مشروعًا محفوظًا لحذفه.');
+        return;
+    }
+    const projects = readSavedProjects().filter((item) => item.id !== select.value);
+    try {
+        localStorage.setItem('nabawi-projects', JSON.stringify(projects));
+    } catch (error) {
+        console.error('تعذر تحديث قائمة المشاريع.', error);
+        showToast('تعذر حذف المشروع المحفوظ.');
+        return;
+    }
+    refreshSavedProjects();
+    showToast('تم حذف المشروع.');
+}
+
+function showToast(message) {
+    const toast = document.getElementById('appToast');
+    if (!toast) return;
+    toast.textContent = message;
+    toast.classList.add('visible');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('visible'), 2600);
+}
+
+function updateUndoButton() {
+    document.getElementById('undoBtn').disabled = editorHistory.length < 2;
+}
+
+function recordEditorState() {
+    const snapshot = captureProjectState();
+    const serialized = JSON.stringify(snapshot);
+    const last = editorHistory[editorHistory.length - 1];
+    if (last && JSON.stringify(last) === serialized) return;
+
+    editorHistory.push(snapshot);
+    if (editorHistory.length > 50) editorHistory.shift();
+    updateUndoButton();
+}
+
+function queueEditorState() {
+    clearTimeout(editorHistoryTimer);
+    editorHistoryTimer = setTimeout(recordEditorState, 350);
+}
+
+function restoreEditorState(state) {
+    document.getElementById('cardText').value = state.text;
+    document.getElementById('cardSource').value = state.source;
+    document.getElementById('themeSelect').value = state.theme;
+    document.getElementById('formatSelect').value = state.format;
+    document.getElementById('bgColor').value = state.bg;
+    document.getElementById('textColor').value = state.textColor;
+    document.getElementById('accentColor').value = state.accent;
+    document.getElementById('fontFamily').value = state.font;
+    document.getElementById('fontSize').value = state.fontSize;
+    document.getElementById('textureIntensity').value = state.texture;
+    document.getElementById('exportFormat').value = state.exportFormat || 'image/png';
+    currentCardHeading = state.heading || 'الحديث الشريف';
+    currentCardOccasion = state.occasion || null;
+    document.querySelectorAll('.occasion-preset').forEach((button) => {
+        button.classList.toggle('active', button.dataset.occasion === currentCardOccasion);
+    });
+    document.querySelectorAll('.design-preset').forEach((button) => button.classList.remove('active'));
+    const format = formats[state.format] || formats.square;
+    canvas.width = format.w;
+    canvas.height = format.h;
+    drawCanvas();
+}
+
+function undoEditorChange() {
+    clearTimeout(editorHistoryTimer);
+    editorHistoryTimer = null;
+    if (editorHistory.length < 2) return;
+
+    const current = JSON.stringify(captureProjectState());
+    if (JSON.stringify(editorHistory[editorHistory.length - 1]) === current) {
+        editorHistory.pop();
+    }
+    const previous = editorHistory[editorHistory.length - 1];
+    if (previous) {
+        restoreEditorState(previous);
+        updateUndoButton();
+        showToast('تم التراجع عن آخر تعديل.');
+    }
+}
+
 function showSalatModal() {
     const modal = document.getElementById('salatModal');
     if (modal) modal.style.display = 'flex';
@@ -188,7 +403,7 @@ function drawCanvas() {
     const bgColor = document.getElementById('bgColor').value;
     const text = document.getElementById('cardText').value;
     const source = document.getElementById('cardSource').value;
-    const fontSize = document.getElementById('fontSize').value;
+    const fontSize = Number(document.getElementById('fontSize').value);
     const fontFamily = document.getElementById('fontFamily').value;
     const color = document.getElementById('textColor').value;
     const accentColor = document.getElementById('accentColor').value;
@@ -230,34 +445,65 @@ function drawCanvas() {
     // 4. رسم أغصان نباتية ذهبية صغيرة في الزوايا
     drawBotanicalOrnaments(ctx, canvas.width, canvas.height, accentColor);
 
-    // إعدادات الخط للنص الرئيسي
-    ctx.fillStyle = color;
+    const maxWidth = canvas.width - 300;
+    const textTop = Math.max(230, canvas.height * 0.24);
+    const textBottom = canvas.height - 190;
+    const availableHeight = Math.max(180, textBottom - textTop);
+    const preferredSize = fontSize;
+    const minSize = Math.min(30, preferredSize);
+    let textLayout = createTextLayout(
+        ctx,
+        text,
+        maxWidth,
+        availableHeight,
+        fontFamily,
+        preferredSize,
+        minSize
+    );
+    currentTextFontSize = textLayout.fontSize;
+    cardPages = textLayout.pages;
+    currentCardPage = Math.min(currentCardPage, cardPages.length - 1);
+
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = `bold ${fontSize}px ${fontFamily}`;
-
-    // رسم الحديث مع دعم تعدد الأسطر
-    const maxWidth = canvas.width - 300;
-    const lineHeight = parseInt(fontSize) * 1.4;
-
-    // إضافة عنوان علوي ثابت "الحديث الشريف"
+    ctx.direction = 'rtl';
     ctx.font = `bold 40px ${fontFamily}`;
     ctx.fillStyle = accentColor;
-    ctx.fillText('الحديث الشريف', canvas.width / 2, 180);
+    ctx.fillText(currentCardHeading, canvas.width / 2, 180);
 
-    // رسم النص الرئيسي
-    ctx.font = `bold ${fontSize}px ${fontFamily}`;
+    // Keep every page at the same readable size and vertically center its text.
+    const pageLines = cardPages[currentCardPage] || [];
+    const lineHeight = currentTextFontSize * 1.45;
+    const blockHeight = pageLines.length * lineHeight;
+    const firstLineY = textTop + (availableHeight - blockHeight) / 2 + lineHeight / 2;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.direction = 'rtl';
+    ctx.font = `bold ${currentTextFontSize}px ${fontFamily}`;
     ctx.fillStyle = color;
-    wrapText(ctx, text, canvas.width / 2, canvas.height / 2, maxWidth, lineHeight);
+    pageLines.forEach((line, index) => {
+        ctx.fillText(line, canvas.width / 2, firstLineY + index * lineHeight);
+    });
 
-    // رسم المصدر في الأسفل بخط أصغر
-    if (source) {
-        ctx.font = `italic ${parseInt(fontSize) * 0.5}px ${fontFamily}`;
+    if (cardPages.length > 1) {
+        ctx.font = `bold 24px ${fontFamily}`;
         ctx.fillStyle = accentColor;
-        ctx.fillText(source, canvas.width / 2, canvas.height - 100);
+        ctx.fillText(
+            `الجزء ${currentCardPage + 1} من ${cardPages.length}`,
+            canvas.width / 2,
+            textTop - 34
+        );
+    }
+
+    if (source) {
+        ctx.font = `italic ${Math.max(20, currentTextFontSize * 0.42)}px ${fontFamily}`;
+        ctx.fillStyle = accentColor;
+        ctx.fillText(source, canvas.width / 2, canvas.height - 145, canvas.width - 160);
     }
 
     drawWatermark(ctx, canvas.width, canvas.height, accentColor, fontFamily);
+    updatePaginationControls();
+    updateLayoutStatus(textLayout);
 }
 
 function drawWatermark(context, width, height, accentColor, fontFamily) {
@@ -351,36 +597,161 @@ function drawBotanicalOrnaments(ctx, w, h, accent) {
     ctx.restore();
 }
 
-// دالة مساعدة لتقسيم النص الطويل إلى أسطر
-function wrapText(context, text, x, y, maxWidth, lineHeight) {
-    const words = text.split(' ');
-    let line = '';
-    let lines = [];
+function wrapTextLines(context, text, maxWidth) {
+    const lines = [];
+    const paragraphs = String(text || '').split(/\r?\n/);
 
-    for (let n = 0; n < words.length; n++) {
-        let testLine = line + words[n] + ' ';
-        let metrics = context.measureText(testLine);
-        if (metrics.width > maxWidth && n > 0) {
-            lines.push(line);
-            line = words[n] + ' ';
-        } else {
-            line = testLine;
+    paragraphs.forEach((paragraph) => {
+        const words = paragraph.trim().split(/\s+/).filter(Boolean);
+        if (!words.length) {
+            lines.push('');
+            return;
+        }
+
+        let line = '';
+        words.forEach((word) => {
+            const candidate = line ? `${line} ${word}` : word;
+            if (context.measureText(candidate).width <= maxWidth) {
+                line = candidate;
+                return;
+            }
+
+            if (line) lines.push(line);
+            if (context.measureText(word).width <= maxWidth) {
+                line = word;
+                return;
+            }
+
+            let fragment = '';
+            Array.from(word).forEach((character) => {
+                const nextFragment = fragment + character;
+                if (fragment && context.measureText(nextFragment).width > maxWidth) {
+                    lines.push(fragment);
+                    fragment = character;
+                } else {
+                    fragment = nextFragment;
+                }
+            });
+            line = fragment;
+        });
+        if (line) lines.push(line);
+    });
+
+    return lines.length ? lines : [''];
+}
+
+function createTextLayout(context, text, maxWidth, availableHeight, fontFamily, preferredSize, minSize) {
+    for (let size = preferredSize; size >= minSize; size -= 2) {
+        context.font = `bold ${size}px ${fontFamily}`;
+        const lines = wrapTextLines(context, text, maxWidth);
+        const lineHeight = size * 1.45;
+        if (lines.length * lineHeight <= availableHeight) {
+            return { fontSize: size, pages: [lines], paginated: false };
         }
     }
-    lines.push(line);
 
-    // ضبط البداية الرأسية ليكون النص ممركزاً
-    let startY = y - (lines.length - 1) * lineHeight / 2;
-    lines.forEach((l, i) => {
-        context.fillText(l, x, startY + (i * lineHeight));
-    });
+    context.font = `bold ${minSize}px ${fontFamily}`;
+    const lines = wrapTextLines(context, text, maxWidth);
+    const maxLinesPerPage = Math.max(1, Math.floor(availableHeight / (minSize * 1.45)));
+    const pages = [];
+    for (let index = 0; index < lines.length; index += maxLinesPerPage) {
+        pages.push(lines.slice(index, index + maxLinesPerPage));
+    }
+    return { fontSize: minSize, pages, paginated: pages.length > 1 };
+}
+
+function updatePaginationControls() {
+    const controls = document.getElementById('previewControls');
+    const downloadAllButton = document.getElementById('downloadAllCardsBtn');
+    const indicator = document.getElementById('cardPageIndicator');
+    const previousButton = document.getElementById('previousCardBtn');
+    const nextButton = document.getElementById('nextCardBtn');
+    const hasMultiplePages = cardPages.length > 1;
+
+    controls.hidden = !hasMultiplePages;
+    downloadAllButton.hidden = !hasMultiplePages;
+    indicator.textContent = `البطاقة ${currentCardPage + 1} من ${cardPages.length}`;
+    previousButton.disabled = currentCardPage === 0;
+    nextButton.disabled = currentCardPage >= cardPages.length - 1;
+}
+
+function updateLayoutStatus(layout) {
+    const status = document.getElementById('layoutStatus');
+    if (layout.pages.length > 1) {
+        status.textContent =
+            `النص طويل؛ قُسّم تلقائيًا إلى ${layout.pages.length} بطاقات بحجم خط واضح (${layout.fontSize}px).`;
+    } else if (layout.fontSize < Number(document.getElementById('fontSize').value)) {
+        status.textContent = `ضُبط حجم الخط تلقائيًا إلى ${layout.fontSize}px لعرض النص كاملًا.`;
+    } else {
+        status.textContent = 'يتم تحديث المعاينة تلقائياً عند التعديل';
+    }
+}
+
+function navigateCardPage(direction) {
+    currentCardPage = Math.max(0, Math.min(cardPages.length - 1, currentCardPage + direction));
+    drawCanvas();
+}
+
+function downloadCanvasImage(filename) {
+    const format = document.getElementById('exportFormat').value;
+    const extension = format === 'image/jpeg' ? 'jpg' : 'png';
+    canvas.toBlob((blob) => {
+        if (!blob) {
+            showToast('تعذر تجهيز الصورة للتنزيل. حاول مرة أخرى.');
+            return;
+        }
+        const link = document.createElement('a');
+        const objectUrl = URL.createObjectURL(blob);
+        link.download = `${filename}.${extension}`;
+        link.href = objectUrl;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+        showToast('تم تجهيز البطاقة للتنزيل.');
+    }, format, format === 'image/jpeg' ? 0.94 : undefined);
 }
 
 function downloadCard() {
-    const link = document.createElement('a');
-    link.download = 'Islamic-Card.png';
-    link.href = canvas.toDataURL('image/png');
-    link.click();
+    const filename = cardPages.length > 1
+        ? `hadith-card-${currentCardPage + 1}-of-${cardPages.length}`
+        : 'hadith-card';
+    downloadCanvasImage(filename);
+}
+
+async function downloadAllCards() {
+    const originalPage = currentCardPage;
+    let downloadSucceeded = true;
+    for (let index = 0; index < cardPages.length; index += 1) {
+        currentCardPage = index;
+        drawCanvas();
+        const pageDownloaded = await new Promise((resolve) => {
+            const format = document.getElementById('exportFormat').value;
+            const extension = format === 'image/jpeg' ? 'jpg' : 'png';
+            canvas.toBlob((blob) => {
+                if (!blob) {
+                    resolve(false);
+                    return;
+                }
+                const link = document.createElement('a');
+                const objectUrl = URL.createObjectURL(blob);
+                link.download = `hadith-card-${index + 1}-of-${cardPages.length}.${extension}`;
+                link.href = objectUrl;
+                link.click();
+                setTimeout(() => {
+                    URL.revokeObjectURL(objectUrl);
+                    resolve(true);
+                }, 350);
+            }, format, format === 'image/jpeg' ? 0.94 : undefined);
+        });
+        if (!pageDownloaded) {
+            downloadSucceeded = false;
+            break;
+        }
+    }
+    currentCardPage = originalPage;
+    drawCanvas();
+    showToast(downloadSucceeded
+        ? `بدأ تنزيل ${cardPages.length} بطاقات.`
+        : 'تعذر تجهيز إحدى البطاقات للتنزيل.');
 }
 
 let bukhariHadiths = [];
@@ -390,6 +761,8 @@ let libraryView = 'all';
 let librarySource = 'bukhari';
 let hisnMuslimData = null;
 let hisnMuslimItems = [];
+let hisnFavoriteIds = readLocalHadithList('hisn-favorites');
+let hisnUsageHistory = readLocalHadithList('hisn-history');
 
 function readLocalHadithList(key) {
     try {
@@ -475,38 +848,58 @@ async function loadHisnMuslimLibrary() {
     }
 
     status.textContent = 'جارٍ تحميل كتاب حصن المسلم...';
+    let data;
+    let loadedOffline = false;
     try {
         const response = await fetch(
             'https://raw.githubusercontent.com/rn0x/hisn_almuslim_json/main/hisn_almuslim.json'
         );
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        hisnMuslimData = await response.json();
-        hisnMuslimItems = Object.entries(hisnMuslimData).flatMap(([category, data]) => {
-            if (!data || !Array.isArray(data.text)) return [];
-            return data.text.map((text, index) => ({
+        data = await response.json();
+        try {
+            localStorage.setItem('hisn-muslim-offline-data', JSON.stringify(data));
+        } catch (storageError) {
+            console.error('تعذر حفظ نسخة حصن المسلم للاستخدام دون اتصال.', storageError);
+        }
+    } catch (networkError) {
+        try {
+            const cachedData = localStorage.getItem('hisn-muslim-offline-data');
+            if (!cachedData) throw networkError;
+            data = JSON.parse(cachedData);
+            loadedOffline = true;
+        } catch (cacheError) {
+            status.textContent = 'تعذر تحميل حصن المسلم ولا توجد نسخة محفوظة. اتصل بالإنترنت وحاول مرة أخرى.';
+            console.error('تعذر تحميل حصن المسلم أو قراءة نسخته المحفوظة.', cacheError);
+            return;
+        }
+    }
+
+    hisnMuslimData = data;
+    hisnMuslimItems = Object.entries(hisnMuslimData).flatMap(([category, categoryData]) => {
+        if (!categoryData || !Array.isArray(categoryData.text)) return [];
+        return categoryData.text.map((text, index) => ({
                 category,
                 text,
                 number: index + 1,
-                footnote: Array.isArray(data.footnote) ? data.footnote[index] || '' : ''
+                id: `${category}::${index + 1}`,
+                footnote: Array.isArray(categoryData.footnote) ? categoryData.footnote[index] || '' : ''
             }));
-        });
+    });
 
-        const filter = document.getElementById('hadithBookFilter');
-        filter.innerHTML = '<option value="all">جميع الفئات</option>';
-        Object.keys(hisnMuslimData).forEach((category) => {
-            if (!hisnMuslimData[category]?.text) return;
-            const option = document.createElement('option');
-            option.value = category;
-            option.textContent = category;
-            filter.appendChild(option);
-        });
+    const filter = document.getElementById('hadithBookFilter');
+    filter.innerHTML = '<option value="all">جميع الفئات</option>';
+    Object.keys(hisnMuslimData).forEach((category) => {
+        if (!hisnMuslimData[category]?.text) return;
+        const option = document.createElement('option');
+        option.value = category;
+        option.textContent = category;
+        filter.appendChild(option);
+    });
 
-        status.textContent = `${hisnMuslimItems.length.toLocaleString('ar-SA')} ذكر ودعاء في حصن المسلم`;
-        applyHisnFilters();
-    } catch (error) {
-        status.textContent = 'تعذر تحميل حصن المسلم. تحقق من الاتصال وحاول مرة أخرى.';
-        console.error(error);
-    }
+    status.textContent = loadedOffline
+        ? `نسخة دون اتصال: ${hisnMuslimItems.length.toLocaleString('ar-SA')} ذكرًا ودعاءً`
+        : `${hisnMuslimItems.length.toLocaleString('ar-SA')} ذكر ودعاء في حصن المسلم — حُفظت نسخة للاستخدام دون اتصال`;
+    applyHisnFilters();
 }
 
 function openBukhariLibrary() {
@@ -563,6 +956,9 @@ function applyHisnFilters() {
     const category = document.getElementById('hadithBookFilter').value;
     filteredHadiths = hisnMuslimItems.filter((item) =>
         (category === 'all' || item.category === category) &&
+        (libraryView === 'all' ||
+            (libraryView === 'favorites' && hisnFavoriteIds.includes(item.id)) ||
+            (libraryView === 'history' && hisnUsageHistory.includes(item.id))) &&
         (!query || normalizeArabic(item.category).includes(query) ||
             normalizeArabic(item.text).includes(query))
     );
@@ -580,15 +976,19 @@ function renderHisnItems() {
     visible.forEach((item) => {
         const card = document.createElement('article');
         card.className = 'hadith-card';
+        const isFavorite = hisnFavoriteIds.includes(item.id);
         card.innerHTML = `
             <div class="hadith-card-header">
                 <strong>${item.category}</strong>
-                <span>حصن المسلم</span>
+                <span>الذكر ${item.number} · حصن المسلم</span>
             </div>
             <p class="hadith-card-text"></p>
             <div class="hadith-actions">
                 <button type="button" data-action="use">استخدام في المصمم</button>
                 <button type="button" data-action="copy">نسخ النص</button>
+                <button type="button" data-action="favorite" class="favorite-button ${isFavorite ? 'active' : ''}">
+                    ${isFavorite ? 'مفضلة ★' : 'إضافة للمفضلة ☆'}
+                </button>
             </div>
         `;
         card.querySelector('.hadith-card-text').textContent =
@@ -597,6 +997,8 @@ function renderHisnItems() {
             useHisnInDesigner(item));
         card.querySelector('[data-action="copy"]').addEventListener('click', () =>
             copyHisnItem(item));
+        card.querySelector('[data-action="favorite"]').addEventListener('click', (event) =>
+            toggleHisnFavorite(item, event.currentTarget));
         list.appendChild(card);
     });
 
@@ -637,6 +1039,9 @@ function renderHadiths() {
             <div class="hadith-card-header">
                 <strong>صحيح البخاري — حديث ${hadithNumber}</strong>
                 <span>${bookName || `الكتاب ${bookNumber || '-'}`}</span>
+            </div>
+            <div class="hadith-reference">
+                المرجع: صحيح البخاري، الكتاب ${bookNumber || '-'}، رقم ${hadith.reference?.hadith || hadithNumber}
             </div>
             ${extractNarrator(hadith.text) ? `<div class="hadith-narrator">الراوي: ${extractNarrator(hadith.text)}</div>` : ''}
             <p class="hadith-card-text"></p>
@@ -695,6 +1100,26 @@ function toggleFavorite(hadith, button) {
     if (libraryView === 'favorites') applyHadithFilters();
 }
 
+function toggleHisnFavorite(item, button) {
+    const index = hisnFavoriteIds.indexOf(item.id);
+    if (index >= 0) {
+        hisnFavoriteIds.splice(index, 1);
+    } else {
+        hisnFavoriteIds.unshift(item.id);
+    }
+    saveLocalHadithList('hisn-favorites', hisnFavoriteIds);
+    button.classList.toggle('active', index < 0);
+    button.textContent = index >= 0 ? 'إضافة للمفضلة ☆' : 'مفضلة ★';
+    if (libraryView === 'favorites') applyHisnFilters();
+}
+
+function recordHisnUsage(itemId) {
+    hisnUsageHistory = hisnUsageHistory.filter((id) => id !== itemId);
+    hisnUsageHistory.unshift(itemId);
+    hisnUsageHistory = hisnUsageHistory.slice(0, 200);
+    saveLocalHadithList('hisn-history', hisnUsageHistory);
+}
+
 function recordHadithUsage(number) {
     hadithUsageHistory = hadithUsageHistory.filter((item) => item !== number);
     hadithUsageHistory.unshift(number);
@@ -726,28 +1151,24 @@ function selectDailyHadith() {
 }
 
 function useHisnInDesigner(item) {
+    recordEditorState();
+    recordHisnUsage(item.id);
     document.getElementById('cardText').value = item.text;
     document.getElementById('cardSource').value = `حصن المسلم — ${item.category}`;
     closeBukhariLibrary();
     document.querySelector('.main-content').scrollIntoView({ behavior: 'smooth' });
     drawCanvas();
+    recordEditorState();
 }
 
 async function copyHisnItem(item) {
+    recordHisnUsage(item.id);
     const text = `${item.text}\n\n[حصن المسلم — ${item.category}]`;
-    try {
-        await navigator.clipboard.writeText(text);
-    } catch (_) {
-        const area = document.createElement('textarea');
-        area.value = text;
-        document.body.appendChild(area);
-        area.select();
-        document.execCommand('copy');
-        area.remove();
-    }
+    await copyTextToClipboard(text);
 }
 
 function useHadithInDesigner(hadith) {
+    recordEditorState();
     recordHadithUsage(hadith.hadithnumber);
     document.getElementById('cardText').value =
         `قال رسول الله ﷺ:\n${hadith.text}`;
@@ -756,20 +1177,31 @@ function useHadithInDesigner(hadith) {
     closeBukhariLibrary();
     document.querySelector('.main-content').scrollIntoView({ behavior: 'smooth' });
     drawCanvas();
+    recordEditorState();
 }
 
 async function copyHadith(hadith) {
     recordHadithUsage(hadith.hadithnumber);
     const text = `${hadith.text}\n\n[صحيح البخاري — حديث رقم ${hadith.hadithnumber}]`;
+    await copyTextToClipboard(text);
+}
+
+async function copyTextToClipboard(text) {
     try {
         await navigator.clipboard.writeText(text);
+        showToast('تم نسخ النص إلى الحافظة.');
     } catch (_) {
         const area = document.createElement('textarea');
         area.value = text;
         document.body.appendChild(area);
         area.select();
-        document.execCommand('copy');
+        const copied = document.execCommand('copy');
         area.remove();
+        if (copied) {
+            showToast('تم نسخ النص إلى الحافظة.');
+        } else {
+            showToast('تعذر نسخ النص. حاول تحديده ونسخه يدويًا.');
+        }
     }
 }
 
@@ -783,10 +1215,19 @@ document.getElementById('hadithBookFilter')?.addEventListener('change', applyHad
 document.getElementById('hadithNarratorFilter')?.addEventListener('input', applyHadithFilters);
 document.getElementById('randomHadithBtn')?.addEventListener('click', selectRandomHadith);
 document.getElementById('dailyHadithBtn')?.addEventListener('click', selectDailyHadith);
+document.getElementById('previousCardBtn')?.addEventListener('click', () => navigateCardPage(-1));
+document.getElementById('nextCardBtn')?.addEventListener('click', () => navigateCardPage(1));
+document.getElementById('undoBtn')?.addEventListener('click', undoEditorChange);
 document.querySelectorAll('.design-preset').forEach((button) => {
     button.addEventListener('click', () => applyDesignPreset(button.dataset.preset));
 });
 document.getElementById('savePresetBtn')?.addEventListener('click', saveCustomDesignPreset);
+document.getElementById('saveProjectBtn')?.addEventListener('click', saveProject);
+document.getElementById('loadProjectBtn')?.addEventListener('click', loadProject);
+document.getElementById('deleteProjectBtn')?.addEventListener('click', deleteProject);
+document.querySelectorAll('.occasion-preset').forEach((button) => {
+    button.addEventListener('click', () => applyOccasionTemplate(button.dataset.occasion));
+});
 document.querySelectorAll('.library-source').forEach((button) => {
     button.addEventListener('click', () => {
         librarySource = button.dataset.source;
@@ -821,6 +1262,17 @@ document.querySelectorAll('.library-source').forEach((button) => {
     });
 });
 loadCustomDesignPreset();
+refreshSavedProjects();
+editorHistory.push(captureProjectState());
+updateUndoButton();
+[
+    'cardText', 'cardSource', 'themeSelect', 'formatSelect', 'bgColor',
+    'textColor', 'accentColor', 'fontFamily', 'fontSize', 'textureIntensity', 'exportFormat'
+].forEach((id) => {
+    const control = document.getElementById(id);
+    control.addEventListener('input', queueEditorState);
+    control.addEventListener('change', queueEditorState);
+});
 document.querySelectorAll('.view-tab').forEach((button) => {
     button.addEventListener('click', () => {
         libraryView = button.dataset.view;
