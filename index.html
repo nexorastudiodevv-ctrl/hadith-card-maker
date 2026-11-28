@@ -27,14 +27,14 @@
     <meta name="author" content="المصمم النبوي" />
     <link
       rel="canonical"
-      href="https://al-bahnabwi.github.io/nabawi-designer/"
+      href="https://nexorastudiodevv-ctrl.github.io/hadith-card-maker/"
     />
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
     <meta
       property="og:url"
-      content="https://al-bahnabwi.github.io/nabawi-designer/"
+      content="https://nexorastudiodevv-ctrl.github.io/hadith-card-maker/"
     />
     <meta
       property="og:title"
@@ -46,7 +46,7 @@
     />
     <meta
       property="og:image"
-      content="https://al-bahnabwi.github.io/nabawi-designer/icons.png"
+      content="https://nexorastudiodevv-ctrl.github.io/hadith-card-maker/icons.png"
     />
 
     <!-- Twitter -->
@@ -78,7 +78,7 @@
         "@type": "SoftwareApplication",
         "name": "المصمم النبوي الفاخر",
         "description": "أداة ويب لتصميم بطاقات الأحاديث النبوية الشريفة بزخارف إسلامية.",
-        "url": "https://al-bahnabwi.github.io/nabawi-designer/",
+        "url": "https://nexorastudiodevv-ctrl.github.io/hadith-card-maker/",
         "applicationCategory": "DesignApplication",
         "operatingSystem": "All",
         "offers": {
@@ -98,6 +98,33 @@
         </div>
         <h1>المصمم النبوي الفاخر</h1>
         <p>تصاميم إبداعية للأحاديث الشريفة بجودة 4K</p>
+        <div class="header-actions">
+          <button type="button" id="openLibraryBtn" class="library-trigger">
+            <span>المكتبة الإسلامية</span> 📚
+          </button>
+          <a
+            class="play-download"
+            href="https://play.google.com/store/apps/details?id=com.bahnabwi.alqurankarim&pcampaignid=web_share"
+            target="_blank"
+            rel="noopener noreferrer"
+            dir="ltr"
+            lang="ar"
+            aria-label="تحميل تطبيق المصحف الكوني للقرآن الكريم من Google Play"
+          >
+            <span class="play-icon" aria-hidden="true">
+              <svg viewBox="0 0 32 32" width="30" height="30">
+                <path fill="#34A853" d="M3.9 2.3 17.4 16 3.9 29.7c-.6-.5-1-1.3-1-2.2V4.5c0-.9.4-1.7 1-2.2z"/>
+                <path fill="#4285F4" d="m17.4 16 4.2-4.2 5.8 3.3c1.1.6 1.1 1.8 0 2.4l-5.9 3.4z"/>
+                <path fill="#FBBC04" d="m17.4 16-13.5-13.7 17.7 9.5z"/>
+                <path fill="#EA4335" d="m17.4 16 4.1 4.9-17.6 8.8z"/>
+              </svg>
+            </span>
+            <span class="play-copy">
+              <small>حمل التطبيق من</small>
+              <strong>Google Play</strong>
+            </span>
+          </a>
+        </div>
       </header>
 
       <div class="main-content">
@@ -128,6 +155,39 @@
 
           <section class="control-group">
             <h3><span class="icon">✨</span> التنسيق البصري</h3>
+
+            <label>تصاميم جاهزة:</label>
+            <div class="design-presets" aria-label="اختيار تصميم جاهز">
+              <button type="button" class="design-preset" data-preset="classic" title="الزمردي الكلاسيكي">
+                <span class="preset-preview emerald"></span>
+                <span>كلاسيكي</span>
+              </button>
+              <button type="button" class="design-preset" data-preset="royal" title="الذهبي الملكي">
+                <span class="preset-preview royal"></span>
+                <span>ملكي</span>
+              </button>
+              <button type="button" class="design-preset" data-preset="modern" title="التصميم الحديث">
+                <span class="preset-preview modern"></span>
+                <span>حديث</span>
+              </button>
+              <button type="button" class="design-preset" data-preset="cream" title="الأندلسي الهادئ">
+                <span class="preset-preview cream"></span>
+                <span>أندلسي</span>
+              </button>
+              <button type="button" class="design-preset" data-preset="daily" title="تصميم النشر اليومي">
+                <span class="preset-preview daily"></span>
+                <span>يومي</span>
+              </button>
+              <button type="button" class="design-preset" data-preset="red" title="العثماني الملكي">
+                <span class="preset-preview red"></span>
+                <span>عثماني</span>
+              </button>
+              <button type="button" class="design-preset custom-preset" id="customPresetBtn" data-preset="custom" title="تصميمك المحفوظ" style="display: none">
+                <span class="preset-preview custom"></span>
+                <span>تصميمي</span>
+              </button>
+            </div>
+            <button type="button" id="savePresetBtn" class="save-preset-button">حفظ التصميم الحالي ☆</button>
 
             <label for="themeSelect">اختر نمطاً (ثيم):</label>
             <select id="themeSelect" onchange="applyTheme()">
@@ -204,6 +264,11 @@
                 oninput="drawCanvas()"
               />
             </div>
+
+            <div class="watermark-option">
+              <span class="watermark-lock">🔒</span>
+              <span>علامة الموقع مفعّلة تلقائيًا في البطاقة</span>
+            </div>
           </section>
 
           <button id="installBtn" class="btn-install" style="display: none">
@@ -250,9 +315,48 @@
       </div>
     </div>
 
+    <div id="libraryModal" class="modal-overlay library-modal" aria-hidden="true">
+      <div class="library-panel" role="dialog" aria-modal="true" aria-labelledby="libraryTitle">
+        <header class="library-header">
+          <div>
+            <span class="library-kicker">الكتاب الموثق</span>
+            <h2 id="libraryTitle">صحيح الإمام البخاري</h2>
+          </div>
+          <button type="button" id="closeLibraryBtn" class="icon-button" aria-label="إغلاق المكتبة">×</button>
+        </header>
+
+        <div class="library-source-tabs" aria-label="اختر مصدر المكتبة">
+          <button type="button" class="library-source active" data-source="bukhari">صحيح البخاري</button>
+          <button type="button" class="library-source" data-source="hisn">حصن المسلم</button>
+        </div>
+
+        <div class="library-tools">
+          <label for="hadithSearch">ابحث في نصوص الأحاديث ورقمها:</label>
+          <input type="search" id="hadithSearch" placeholder="مثال: الإيمان، النية، الحج..." autocomplete="off" />
+          <label for="hadithBookFilter">اختر الكتاب:</label>
+          <select id="hadithBookFilter">
+            <option value="all">جميع الكتب</option>
+          </select>
+          <label for="hadithNarratorFilter">ابحث باسم الراوي:</label>
+          <input type="search" id="hadithNarratorFilter" placeholder="مثال: عمر، أنس، أبي هريرة..." autocomplete="off" />
+        </div>
+
+        <div class="library-actions">
+          <button type="button" id="randomHadithBtn" class="library-action primary">حديث عشوائي 🎲</button>
+          <button type="button" id="dailyHadithBtn" class="library-action">حديث اليوم 📅</button>
+          <button type="button" class="library-action view-tab active" data-view="all">كل الأحاديث</button>
+          <button type="button" class="library-action view-tab" data-view="favorites">المفضلة ★</button>
+          <button type="button" class="library-action view-tab" data-view="history">سجل الاستخدام ◷</button>
+        </div>
+
+        <div class="library-status" id="libraryStatus" aria-live="polite">جارٍ تحميل الأحاديث...</div>
+        <div class="hadith-list" id="hadithList"></div>
+      </div>
+    </div>
+
     <script src="script.js"></script>
     <script>
-      if ("service-worker" in navigator) {
+      if ("serviceWorker" in navigator) {
         window.addEventListener("load", () => {
           navigator.serviceWorker
             .register("sw.js")
