@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>المصمم النبوي الفاخر - تصميم بطاقات أحاديث نبوية احترافية 4K</title>
+    <title>المصمم النبوي | تصميم بطاقات الأحاديث النبوية</title>
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" type="image/png" href="icons.png" />
     <meta name="theme-color" content="#043927" />
@@ -18,43 +18,50 @@
 
     <meta
       name="description"
-      content="أداة احترافية مجانية لتصميم بطاقات الأحاديث النبوية الشريفة بجودة عالية 4K. اختر من بين قوالب إسلامية فاخرة، وخصص الخطوط والألوان لنشر السنة النبوية."
+      content="صمّم بطاقات الأحاديث النبوية بسهولة ومجانًا. اختر قالبًا إسلاميًا، نسّق النص والخط والألوان، ثم نزّل البطاقة لمشاركتها."
     />
     <meta
       name="keywords"
-      content="تصميم كروت إسلامية, أحاديث نبوية, مصمم أحاديث, بطاقات دعوية, زخرفة إسلامية, انشر سنة النبي"
+      content="تصميم بطاقات أحاديث نبوية, مصمم الأحاديث, بطاقات دعوية, تصميم إسلامي, نشر السنة النبوية"
     />
     <meta name="author" content="المصمم النبوي" />
     <link
       rel="canonical"
-      href="https://nexorastudiodevv-ctrl.github.io/hadith-card-maker/"
+      href="https://hadith.nexorastudio-eg.com/"
     />
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
+    <meta property="og:locale" content="ar_EG" />
+    <meta property="og:site_name" content="المصمم النبوي" />
     <meta
       property="og:url"
-      content="https://nexorastudiodevv-ctrl.github.io/hadith-card-maker/"
+      content="https://hadith.nexorastudio-eg.com/"
     />
     <meta
       property="og:title"
-      content="المصمم النبوي الفاخر - بطاقات أحاديث احترافية"
+      content="المصمم النبوي | تصميم بطاقات الأحاديث النبوية"
     />
     <meta
       property="og:description"
-      content="صمم بطاقات الأحاديث النبوية بلمسة فنية فاخرة وجودة 4K."
+      content="أنشئ بطاقة حديث نبوي بقالب إسلامي، وخصص الخط والألوان، ثم نزّلها لمشاركتها."
     />
     <meta
       property="og:image"
-      content="https://nexorastudiodevv-ctrl.github.io/hadith-card-maker/icons.png"
+      content="https://hadith.nexorastudio-eg.com/assets/preview-image.jpg"
     />
+    <meta property="og:image:alt" content="تصميم إسلامي أخضر وذهبي للمصمم النبوي" />
 
     <!-- Twitter -->
-    <meta property="twitter:card" content="summary_large_image" />
-    <meta property="twitter:title" content="المصمم النبوي الفاخر" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="المصمم النبوي | تصميم بطاقات الأحاديث النبوية" />
     <meta
-      property="twitter:description"
-      content="أداة تصميم بطاقات الأحاديث النبوية بجودة عالية."
+      name="twitter:description"
+      content="أنشئ بطاقة حديث نبوي بقالب إسلامي، وخصص الخط والألوان، ثم نزّلها لمشاركتها."
+    />
+    <meta
+      name="twitter:image"
+      content="https://hadith.nexorastudio-eg.com/assets/preview-image.jpg"
     />
 
     <link
@@ -77,8 +84,9 @@
         "@context": "https://schema.org",
         "@type": "SoftwareApplication",
         "name": "المصمم النبوي الفاخر",
-        "description": "أداة ويب لتصميم بطاقات الأحاديث النبوية الشريفة بزخارف إسلامية.",
-        "url": "https://nexorastudiodevv-ctrl.github.io/hadith-card-maker/",
+        "description": "أداة ويب مجانية لتصميم بطاقات الأحاديث النبوية وتخصيص النصوص والخطوط والألوان.",
+        "url": "https://hadith.nexorastudio-eg.com/",
+        "inLanguage": "ar",
         "applicationCategory": "DesignApplication",
         "operatingSystem": "All",
         "offers": {
@@ -86,7 +94,7 @@
           "price": "0",
           "priceCurrency": "USD"
         },
-        "featureList": "تصميم بجودة 4K, دعم الخطوط العربية, ثيمات إسلامية عريقة, تصدير لمواقع التواصل"
+        "featureList": "قوالب إسلامية, تخصيص الخطوط والألوان, تصدير البطاقات بصيغ PNG وJPG"
       }
     </script>
   </head>
@@ -97,7 +105,7 @@
           <img src="icons.png" alt="شعار المصمم النبوي" />
         </div>
         <h1>المصمم النبوي الفاخر</h1>
-        <p>تصاميم إبداعية للأحاديث الشريفة بجودة 4K</p>
+        <p>صمّم بطاقات إبداعية للأحاديث الشريفة وشاركها</p>
         <div class="header-actions">
           <button type="button" id="openLibraryBtn" class="library-trigger">
             <span>المكتبة الإسلامية</span> 📚
@@ -341,12 +349,21 @@
         </section>
       </div>
 
+      <section class="seo-content" aria-labelledby="seo-title">
+        <h2 id="seo-title">صمّم بطاقة حديث نبوي وشاركها</h2>
+        <p>
+          يتيح لك المصمم النبوي إنشاء بطاقات للأحاديث النبوية بقوالب إسلامية
+          جاهزة. أضف نص الحديث ومصدره، واختر الخط والألوان والمقاس، ثم نزّل
+          التصميم بصيغة PNG أو JPG لمشاركته.
+        </p>
+      </section>
+
       <footer class="main-footer">
         <div class="footer-content">
           <p>اللهم اجعل هذا العمل خالصاً لوجهك الكريم</p>
           <div class="seo-tagline">
-            أفضل أداة مجانية لتصميم ونشر الأحاديث النبوية الشريفة •
-            <span>المصمم النبوي 2026</span>
+            أداة مجانية لتصميم بطاقات الأحاديث النبوية الشريفة •
+            <span>المصمم النبوي</span>
           </div>
         </div>
       </footer>
