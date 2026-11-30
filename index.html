@@ -110,6 +110,7 @@
           <button type="button" id="openLibraryBtn" class="library-trigger">
             <span>المكتبة الإسلامية</span> 📚
           </button>
+          <a class="library-trigger" href="adhkar.html">أذكار الصباح والمساء ☀</a>
           <a
             class="play-download"
             href="https://play.google.com/store/apps/details?id=com.bahnabwi.alqurankarim&pcampaignid=web_share"
@@ -189,6 +190,22 @@
               <button type="button" class="design-preset" data-preset="red" title="العثماني الملكي">
                 <span class="preset-preview red"></span>
                 <span>عثماني</span>
+              </button>
+              <button type="button" class="design-preset" data-preset="editorial" title="الإطار الصحفي الأخضر">
+                <span class="preset-preview editorial"></span>
+                <span>صحفي أخضر</span>
+              </button>
+              <button type="button" class="design-preset" data-preset="durar" title="تصميم الدرر السنية">
+                <span class="preset-preview durar"></span>
+                <span>الدرر السنية</span>
+              </button>
+              <button type="button" class="design-preset" data-preset="ramadanPaper" title="تصميم رمضاني ورقي">
+                <span class="preset-preview ramadan-paper"></span>
+                <span>ورقي رمضاني</span>
+              </button>
+              <button type="button" class="design-preset" data-preset="wooden" title="الإطار الخشبي التراثي">
+                <span class="preset-preview wooden"></span>
+                <span>تراثي خشبي</span>
               </button>
               <button type="button" class="design-preset custom-preset" id="customPresetBtn" data-preset="custom" title="تصميمك المحفوظ" style="display: none">
                 <span class="preset-preview custom"></span>
@@ -385,7 +402,17 @@
     </div>
 
     <div id="libraryModal" class="modal-overlay library-modal" aria-hidden="true">
-      <div class="library-panel" role="dialog" aria-modal="true" aria-labelledby="libraryTitle">
+      <div id="libraryPanel" class="library-panel" role="dialog" aria-modal="true" aria-labelledby="libraryTitle">
+        <button
+          type="button"
+          id="libraryDragHandle"
+          class="library-drag-handle"
+          aria-label="اسحب لتكبير أو تصغير نافذة المكتبة"
+          aria-controls="libraryPanel"
+          aria-expanded="false"
+        >
+          <span></span>
+        </button>
         <header class="library-header">
           <div>
             <span class="library-kicker">الكتاب الموثق</span>

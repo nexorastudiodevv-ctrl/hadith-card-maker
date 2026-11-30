@@ -5,6 +5,7 @@ let currentCardPage = 0;
 let currentTextFontSize = 50;
 let currentCardHeading = 'الحديث الشريف';
 let currentCardOccasion = null;
+let currentCardStyle = 'classic';
 let editorHistory = [];
 let editorHistoryTimer = null;
 let toastTimer = null;
@@ -94,7 +95,11 @@ const designPresets = {
     modern: { theme: 'andalusian', bg: '#f4efe4', text: '#1f4d3d', accent: '#2f7860', font: "'Cairo', sans-serif", size: 46 },
     cream: { theme: 'andalusian', bg: '#f5f5dc', text: '#043927', accent: '#c5a059', font: "'Amiri', serif", size: 50 },
     daily: { theme: 'emerald', bg: '#e9efe9', text: '#17684f', accent: '#d4af37', font: "'Cairo', sans-serif", size: 44 },
-    red: { theme: 'ottoman', bg: '#4a0404', text: '#ffffff', accent: '#d4af37', font: "'Tajawal', sans-serif", size: 50 }
+    red: { theme: 'ottoman', bg: '#4a0404', text: '#ffffff', accent: '#d4af37', font: "'Tajawal', sans-serif", size: 50 },
+    editorial: { theme: 'andalusian', bg: '#f7f3df', text: '#111827', accent: '#5a5128', font: "'Amiri', serif", size: 50, style: 'editorial' },
+    durar: { theme: 'emerald', bg: '#fdfbf2', text: '#174d2a', accent: '#bf9a3a', font: "'Amiri', serif", size: 48, style: 'durar' },
+    ramadanPaper: { theme: 'andalusian', bg: '#f5f0df', text: '#1f3e32', accent: '#b39a48', font: "'Amiri', serif", size: 48, style: 'ramadanPaper' },
+    wooden: { theme: 'andalusian', bg: '#fffaf0', text: '#2e1d14', accent: '#7a4a2d', font: "'Amiri', serif", size: 50, style: 'wooden' }
 };
 
 const occasionTemplates = {
@@ -126,8 +131,8 @@ function applyDesignPreset(name) {
     document.getElementById('fontFamily').value = preset.font;
     document.getElementById('fontSize').value = preset.size;
     document.getElementById('themeSelect').value = preset.theme;
-    currentCardHeading = 'الحديث الشريف';
     currentCardOccasion = null;
+    currentCardStyle = preset.style || name;
 
     document.querySelectorAll('.design-preset').forEach((button) => {
         button.classList.toggle('active', button.dataset.preset === name);
@@ -151,6 +156,7 @@ function applyOccasionTemplate(name) {
     document.getElementById('themeSelect').value = template.theme;
     currentCardHeading = template.heading;
     currentCardOccasion = name;
+    currentCardStyle = 'occasion';
 
     document.querySelectorAll('.occasion-preset').forEach((button) => {
         button.classList.toggle('active', button.dataset.occasion === name);
@@ -179,7 +185,8 @@ function saveCustomDesignPreset() {
         text: document.getElementById('textColor').value,
         accent: document.getElementById('accentColor').value,
         font: document.getElementById('fontFamily').value,
-        size: document.getElementById('fontSize').value
+        size: document.getElementById('fontSize').value,
+        style: currentCardStyle
     };
 
     try {
@@ -229,6 +236,7 @@ function captureProjectState() {
         source: document.getElementById('cardSource').value,
         heading: currentCardHeading,
         occasion: currentCardOccasion,
+        style: currentCardStyle,
         theme: document.getElementById('themeSelect').value,
         format: document.getElementById('formatSelect').value,
         bg: document.getElementById('bgColor').value,
@@ -348,6 +356,7 @@ function restoreEditorState(state) {
     document.getElementById('exportFormat').value = state.exportFormat || 'image/png';
     currentCardHeading = state.heading || 'الحديث الشريف';
     currentCardOccasion = state.occasion || null;
+    currentCardStyle = state.style || 'classic';
     document.querySelectorAll('.occasion-preset').forEach((button) => {
         button.classList.toggle('active', button.dataset.occasion === currentCardOccasion);
     });
@@ -375,6 +384,55 @@ function undoEditorChange() {
     }
 }
 
+function loadPendingAdhkar() {
+    let serialized;
+    try {
+        serialized = localStorage.getItem('nabawi-pending-adhkar');
+    } catch (error) {
+        console.error('تعذر قراءة الذكر المنقول إلى المصمم.', error);
+        showToast('تعذر فتح الذكر المنقول.');
+        return;
+    }
+    if (!serialized) return;
+
+    let item;
+    try {
+        item = JSON.parse(serialized);
+    } catch (error) {
+        console.error('تعذر تحليل الذكر المنقول إلى المصمم.', error);
+        showToast('تعذر قراءة الذكر المنقول.');
+        return;
+    }
+    if (!item || typeof item.text !== 'string' || typeof item.footnote !== 'string') {
+        console.error('بيانات الذكر المنقول غير صالحة.');
+        showToast('بيانات الذكر المنقول غير صالحة.');
+        return;
+    }
+
+    clearTimeout(editorHistoryTimer);
+    recordEditorState();
+    document.getElementById('cardText').value = item.footnote
+        ? `${item.text}\n\nالتخريج: ${item.footnote}`
+        : item.text;
+    document.getElementById('cardSource').value =
+        `حصن المسلم — ${item.source || 'أذكار الصباح والمساء'}`;
+    drawCanvas();
+    recordEditorState();
+
+    let pendingAdhkarCleared = true;
+    try {
+        localStorage.removeItem('nabawi-pending-adhkar');
+    } catch (error) {
+        console.error('تعذر حذف نسخة الذكر المنقول بعد فتحها.', error);
+        pendingAdhkarCleared = false;
+    }
+
+    showToast(pendingAdhkarCleared
+        ? 'تم نقل الذكر وتخريجه إلى المصمم.'
+        : 'تم نقل الذكر، لكن تعذر حذف النسخة المؤقتة.');
+    document.querySelector('.main-content').scrollIntoView({ behavior: 'smooth' });
+}
+
 function showSalatModal() {
     const modal = document.getElementById('salatModal');
     if (modal) modal.style.display = 'flex';
@@ -388,6 +446,7 @@ function closeSalatModal() {
 function applyTheme() {
     const selectedTheme = document.getElementById('themeSelect').value;
     const theme = themes[selectedTheme];
+    currentCardStyle = 'classic';
 
     // تحديث قيم الحقول في الواجهة
     document.getElementById('bgColor').value = theme.bg;
@@ -402,12 +461,23 @@ function applyTheme() {
 function drawCanvas() {
     const bgColor = document.getElementById('bgColor').value;
     const text = document.getElementById('cardText').value;
+    const takhrijMatch = text.match(/(?:^|\n)\s*التخريج\s*:\s*([\s\S]*)$/);
+    const takhrijText = takhrijMatch && takhrijMatch[1].trim()
+        ? `التخريج: ${takhrijMatch[1].trim()}`
+        : '';
+    const cardText = takhrijText ? text.slice(0, takhrijMatch.index).trimEnd() : text;
     const source = document.getElementById('cardSource').value;
     const fontSize = Number(document.getElementById('fontSize').value);
     const fontFamily = document.getElementById('fontFamily').value;
     const color = document.getElementById('textColor').value;
     const accentColor = document.getElementById('accentColor').value;
     const textureIntensity = document.getElementById('textureIntensity').value / 100;
+    const isSpecialStyle = [
+        'editorial',
+        'durar',
+        'ramadanPaper',
+        'wooden'
+    ].includes(currentCardStyle);
 
     // رسم الخلفية الملونة
     ctx.fillStyle = bgColor;
@@ -424,6 +494,10 @@ function drawCanvas() {
         ctx.restore();
     }
 
+    if (isSpecialStyle) {
+        drawSpecialCardFrame(ctx, canvas.width, canvas.height, accentColor, currentCardStyle);
+    }
+
     // إضافة ظل داخلي (Inner Shadow) لتعزيز إيحاء عمق الورق
     ctx.save();
     ctx.shadowBlur = 60; // مدى انتشار ونعومة الظل
@@ -433,27 +507,46 @@ function drawCanvas() {
     ctx.strokeRect(-10, -10, canvas.width + 20, canvas.height + 20);
     ctx.restore();
 
-    // 1. رسم محراب إسلامي (Arch) كإطار للمحتوى
-    drawIslamicArch(ctx, canvas.width, canvas.height, accentColor);
+    if (!isSpecialStyle) {
+        // 1. رسم محراب إسلامي (Arch) كإطار للمحتوى
+        drawIslamicArch(ctx, canvas.width, canvas.height, accentColor);
 
-    // 2. إضافة زخرفة هندسية خفيفة في الجوانب
-    drawGeometricPattern(ctx, canvas.width, canvas.height, accentColor);
+        // 2. إضافة زخرفة هندسية خفيفة في الجوانب
+        drawGeometricPattern(ctx, canvas.width, canvas.height, accentColor);
 
-    // 3. رسم صورة ظلية للمسجد (Mosque Silhouette) بوضوح منخفض
-    drawMosqueSilhouette(ctx, canvas.width, canvas.height);
+        // 3. رسم صورة ظلية للمسجد (Mosque Silhouette) بوضوح منخفض
+        drawMosqueSilhouette(ctx, canvas.width, canvas.height);
 
-    // 4. رسم أغصان نباتية ذهبية صغيرة في الزوايا
-    drawBotanicalOrnaments(ctx, canvas.width, canvas.height, accentColor);
+        // 4. رسم أغصان نباتية ذهبية صغيرة في الزوايا
+        drawBotanicalOrnaments(ctx, canvas.width, canvas.height, accentColor);
+    }
 
-    const maxWidth = canvas.width - 300;
-    const textTop = Math.max(230, canvas.height * 0.24);
-    const textBottom = canvas.height - 190;
+    const sidePadding = isSpecialStyle ? (canvas.width < 1080 ? 140 : 170) : 300;
+    const maxWidth = canvas.width - sidePadding;
+    const textTop = isSpecialStyle ? Math.max(250, canvas.height * 0.25) : Math.max(230, canvas.height * 0.24);
+    let takhrijLines = [];
+    let takhrijFontSize = 24;
+    if (takhrijText) {
+        ctx.font = `${takhrijFontSize}px ${fontFamily}`;
+        takhrijLines = wrapTextLines(ctx, takhrijText, maxWidth);
+        while (takhrijLines.length > 5 && takhrijFontSize > 16) {
+            takhrijFontSize -= 2;
+            ctx.font = `${takhrijFontSize}px ${fontFamily}`;
+            takhrijLines = wrapTextLines(ctx, takhrijText, maxWidth);
+        }
+    }
+    const takhrijLineHeight = takhrijFontSize * 1.35;
+    const takhrijBlockHeight = takhrijLines.length * takhrijLineHeight;
+    const takhrijBottom = canvas.height - 210;
+    const textBottom = takhrijLines.length
+        ? takhrijBottom - takhrijBlockHeight - 24
+        : (isSpecialStyle ? canvas.height - 220 : canvas.height - 190);
     const availableHeight = Math.max(180, textBottom - textTop);
     const preferredSize = fontSize;
     const minSize = Math.min(30, preferredSize);
     let textLayout = createTextLayout(
         ctx,
-        text,
+        cardText,
         maxWidth,
         availableHeight,
         fontFamily,
@@ -495,6 +588,17 @@ function drawCanvas() {
         );
     }
 
+    if (takhrijLines.length) {
+        ctx.font = `${takhrijFontSize}px ${fontFamily}`;
+        ctx.fillStyle = color;
+        ctx.globalAlpha = 0.72;
+        const firstTakhrijY = takhrijBottom - takhrijBlockHeight + takhrijLineHeight / 2;
+        takhrijLines.forEach((line, index) => {
+            ctx.fillText(line, canvas.width / 2, firstTakhrijY + index * takhrijLineHeight);
+        });
+        ctx.globalAlpha = 1;
+    }
+
     if (source) {
         ctx.font = `italic ${Math.max(20, currentTextFontSize * 0.42)}px ${fontFamily}`;
         ctx.fillStyle = accentColor;
@@ -510,13 +614,20 @@ function drawWatermark(context, width, height, accentColor, fontFamily) {
     context.save();
     context.textAlign = 'center';
     context.textBaseline = 'middle';
-    context.globalAlpha = 0.88;
+    context.globalAlpha = 1;
     context.fillStyle = accentColor;
-    context.font = `700 30px ${fontFamily}`;
-    context.fillText('المصمم النبوي', width / 2, height - 58);
-    context.globalAlpha = 0.68;
-    context.font = `700 20px ${fontFamily}`;
-    context.fillText('nexorastudiodevv-ctrl.github.io/hadith-card-maker', width / 2, height - 28);
+    context.strokeStyle = 'rgba(0, 0, 0, 0.7)';
+    context.shadowColor = 'rgba(0, 0, 0, 0.55)';
+    context.shadowBlur = 5;
+    context.lineJoin = 'round';
+    context.font = `700 36px ${fontFamily}`;
+    context.lineWidth = 3;
+    context.strokeText('موقع المصمم النبوي', width / 2, height - 60);
+    context.fillText('موقع المصمم النبوي', width / 2, height - 58);
+    context.font = `700 24px ${fontFamily}`;
+    context.lineWidth = 2;
+    context.strokeText('hadith.nexorastudio-eg.com', width / 2, height - 28);
+    context.fillText('hadith.nexorastudio-eg.com', width / 2, height - 28);
     context.restore();
 }
 
@@ -594,6 +705,115 @@ function drawBotanicalOrnaments(ctx, w, h, accent) {
         ctx.ellipse(0, i * 10, 5, 15, 0, 0, Math.PI * 2);
         ctx.fill();
     }
+    ctx.restore();
+}
+
+function drawSpecialCardFrame(ctx, w, h, accent, style) {
+    ctx.save();
+
+    if (style === 'editorial') {
+        ctx.fillStyle = '#faf7e9';
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#4d4a22';
+        ctx.fillRect(0, 0, w, 70);
+        ctx.fillRect(0, h - 70, w, 70);
+        ctx.strokeStyle = '#151a2d';
+        ctx.lineWidth = 18;
+        ctx.strokeRect(34, 34, w - 68, h - 68);
+        ctx.strokeStyle = accent;
+        ctx.lineWidth = 5;
+        ctx.strokeRect(58, 58, w - 116, h - 116);
+
+        ctx.fillStyle = '#faf7e9';
+        ctx.fillRect(w / 2 - 230, 86, 460, 118);
+        ctx.strokeStyle = '#151a2d';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(w / 2 - 260, 145);
+        ctx.lineTo(w / 2 - 230, 145);
+        ctx.moveTo(w / 2 + 230, 145);
+        ctx.lineTo(w / 2 + 260, 145);
+        ctx.stroke();
+
+        ctx.fillStyle = '#151a2d';
+        ctx.beginPath();
+        ctx.moveTo(w - 58, 58);
+        ctx.lineTo(w - 58, 145);
+        ctx.lineTo(w - 145, 58);
+        ctx.closePath();
+        ctx.fill();
+    } else if (style === 'durar') {
+        ctx.fillStyle = '#fdfbf2';
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#1f7a3d';
+        ctx.fillRect(0, 0, w, 88);
+        ctx.fillRect(0, h - 88, w, 88);
+        ctx.strokeStyle = '#bf9a3a';
+        ctx.lineWidth = 10;
+        ctx.strokeRect(42, 42, w - 84, h - 84);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(62, 62, w - 124, h - 124);
+
+    } else if (style === 'ramadanPaper') {
+        ctx.fillStyle = '#f5f0df';
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#274b38';
+        ctx.fillRect(0, 0, w, 48);
+        ctx.fillRect(0, h - 48, w, 48);
+        ctx.strokeStyle = '#b39a48';
+        ctx.lineWidth = 9;
+        ctx.strokeRect(34, 34, w - 68, h - 68);
+        ctx.strokeStyle = '#d8d0aa';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(58, 58, w - 116, h - 116);
+
+        ctx.fillStyle = '#274b38';
+        ctx.globalAlpha = 0.12;
+        ctx.beginPath();
+        ctx.arc(w - 150, 150, 110, 0, Math.PI * 2);
+        ctx.arc(w - 120, 120, 82, 0, Math.PI * 2);
+        ctx.fill('evenodd');
+        ctx.globalAlpha = 1;
+
+        ctx.fillStyle = '#b39a48';
+        for (let i = 0; i < 5; i += 1) {
+            ctx.save();
+            ctx.translate(120 + i * 18, 122);
+            ctx.rotate(i * 0.12);
+            ctx.beginPath();
+            ctx.arc(0, 0, 16, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+    } else if (style === 'wooden') {
+        ctx.fillStyle = '#fffaf0';
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.fillStyle = '#6f4327';
+        ctx.fillRect(0, 0, w, 48);
+        ctx.fillRect(0, h - 48, w, 48);
+        ctx.fillRect(0, 0, 48, h);
+        ctx.fillRect(w - 48, 0, 48, h);
+
+        ctx.strokeStyle = '#a66b3f';
+        ctx.lineWidth = 18;
+        ctx.strokeRect(48, 48, w - 96, h - 96);
+        ctx.strokeStyle = '#d7bb8a';
+        ctx.lineWidth = 5;
+        ctx.strokeRect(74, 74, w - 148, h - 148);
+
+        ctx.fillStyle = '#7a4a2d';
+        ctx.globalAlpha = 0.16;
+        for (let y = 70; y < h; y += 34) {
+            ctx.beginPath();
+            ctx.moveTo(48, y);
+            ctx.bezierCurveTo(w * 0.3, y - 10, w * 0.7, y + 14, w - 48, y);
+            ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+    }
+
     ctx.restore();
 }
 
@@ -904,6 +1124,11 @@ async function loadHisnMuslimLibrary() {
 
 function openBukhariLibrary() {
     const modal = document.getElementById('libraryModal');
+    const panel = document.getElementById('libraryPanel');
+    const dragHandle = document.getElementById('libraryDragHandle');
+    panel.style.height = '';
+    panel.classList.remove('is-dragging');
+    dragHandle.setAttribute('aria-expanded', 'false');
     modal.style.display = 'flex';
     modal.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
@@ -916,6 +1141,25 @@ function closeBukhariLibrary() {
     modal.style.display = 'none';
     modal.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = '';
+}
+
+function getLibraryViewportHeight() {
+    return window.visualViewport ? window.visualViewport.height : window.innerHeight;
+}
+
+function setLibraryPanelHeight(height) {
+    const viewportHeight = getLibraryViewportHeight();
+    const minHeight = viewportHeight * 0.52;
+    const maxHeight = viewportHeight * 0.94;
+    const boundedHeight = Math.max(minHeight, Math.min(maxHeight, height));
+    document.getElementById('libraryPanel').style.height = `${Math.round(boundedHeight)}px`;
+}
+
+function setLibraryPanelExpanded(expanded) {
+    const viewportHeight = getLibraryViewportHeight();
+    setLibraryPanelHeight(viewportHeight * (expanded ? 0.94 : 0.72));
+    document.getElementById('libraryDragHandle')
+        .setAttribute('aria-expanded', String(expanded));
 }
 
 function applyHadithFilters() {
@@ -1207,6 +1451,45 @@ async function copyTextToClipboard(text) {
 
 document.getElementById('openLibraryBtn')?.addEventListener('click', openBukhariLibrary);
 document.getElementById('closeLibraryBtn')?.addEventListener('click', closeBukhariLibrary);
+const libraryDragHandle = document.getElementById('libraryDragHandle');
+let libraryDragStartY = 0;
+let libraryDragStartHeight = 0;
+let isDraggingLibraryPanel = false;
+
+libraryDragHandle?.addEventListener('pointerdown', (event) => {
+    if (!window.matchMedia('(max-width: 768px)').matches ||
+        (event.pointerType === 'mouse' && event.button !== 0)) return;
+
+    isDraggingLibraryPanel = true;
+    libraryDragStartY = event.clientY;
+    libraryDragStartHeight = document.getElementById('libraryPanel').getBoundingClientRect().height;
+    document.getElementById('libraryPanel').classList.add('is-dragging');
+    libraryDragHandle.setPointerCapture(event.pointerId);
+    event.preventDefault();
+});
+libraryDragHandle?.addEventListener('pointermove', (event) => {
+    if (!isDraggingLibraryPanel) return;
+    setLibraryPanelHeight(libraryDragStartHeight + libraryDragStartY - event.clientY);
+});
+const finishLibraryPanelDrag = () => {
+    if (!isDraggingLibraryPanel) return;
+    isDraggingLibraryPanel = false;
+    const panel = document.getElementById('libraryPanel');
+    panel.classList.remove('is-dragging');
+    const expanded = panel.getBoundingClientRect().height > getLibraryViewportHeight() * 0.82;
+    setLibraryPanelExpanded(expanded);
+};
+libraryDragHandle?.addEventListener('pointerup', finishLibraryPanelDrag);
+libraryDragHandle?.addEventListener('pointercancel', finishLibraryPanelDrag);
+libraryDragHandle?.addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowUp') {
+        setLibraryPanelExpanded(true);
+        event.preventDefault();
+    } else if (event.key === 'ArrowDown') {
+        setLibraryPanelExpanded(false);
+        event.preventDefault();
+    }
+});
 document.getElementById('libraryModal')?.addEventListener('click', (event) => {
     if (event.target.id === 'libraryModal') closeBukhariLibrary();
 });
@@ -1265,6 +1548,7 @@ loadCustomDesignPreset();
 refreshSavedProjects();
 editorHistory.push(captureProjectState());
 updateUndoButton();
+loadPendingAdhkar();
 [
     'cardText', 'cardSource', 'themeSelect', 'formatSelect', 'bgColor',
     'textColor', 'accentColor', 'fontFamily', 'fontSize', 'textureIntensity', 'exportFormat'

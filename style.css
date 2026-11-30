@@ -159,6 +159,10 @@ body {
 .preset-preview.cream { background: linear-gradient(135deg, #f5f5dc 55%, #043927 56%, #c5a059 65%); }
 .preset-preview.daily { background: linear-gradient(135deg, #e9efe9 55%, #17684f 56%, #d4af37 65%); }
 .preset-preview.red { background: linear-gradient(135deg, #4a0404 55%, #d4af37 56%, #7a1010 65%); }
+.preset-preview.editorial { background: linear-gradient(135deg, #5a5128 10%, #fffdf4 11%, #fffdf4 78%, #111827 79%, #111827 88%, #ffffff 89%); }
+.preset-preview.durar { background: linear-gradient(135deg, #ffffff 0 25%, #f1c75b 26% 31%, #1f7a3d 32% 68%, #f7f4e8 69%); }
+.preset-preview.ramadan-paper { background: linear-gradient(135deg, #f4efe4 0 68%, #b6a34d 69% 74%, #274b38 75%); }
+.preset-preview.wooden { background: linear-gradient(135deg, #f7efe1 0 16%, #6f4327 17% 24%, #fffdf7 25% 82%, #7a4a2d 83%); }
 .preset-preview.custom { background: linear-gradient(135deg, #315c75 55%, #ffffff 56%, #d4af37 65%); }
 
 .occasion-presets {
@@ -470,6 +474,10 @@ select:focus {
 }
 
 /* تحسينات التجاوب للشاشات الصغيرة */
+.library-drag-handle {
+    display: none;
+}
+
 @media (max-width: 768px) {
     .app-wrapper {
         padding: 15px 10px;
@@ -517,9 +525,57 @@ select:focus {
         grid-template-columns: 1fr;
     }
 
+    .library-modal {
+        align-items: flex-end;
+        padding: 0;
+    }
+
+    .library-panel {
+        width: 100%;
+        height: 72vh;
+        height: 72dvh;
+        max-height: 94vh;
+        max-height: 94dvh;
+        box-sizing: border-box;
+        border-radius: 24px 24px 0 0;
+        transition: height 180ms ease;
+    }
+
+    .library-panel.is-dragging {
+        transition: none;
+    }
+
+    .library-drag-handle {
+        display: flex;
+        flex: 0 0 30px;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        cursor: grab;
+        touch-action: none;
+    }
+
+    .library-drag-handle:active {
+        cursor: grabbing;
+    }
+
+    .library-drag-handle span {
+        width: 46px;
+        height: 5px;
+        border-radius: 999px;
+        background: var(--gold);
+    }
+
     .library-header,
     .hadith-list {
         padding-inline: 16px;
+    }
+
+    .library-header {
+        padding-top: 8px;
     }
 
     .library-tools,
@@ -635,6 +691,13 @@ select:focus {
     color: var(--gold-bright);
     font: 700 1rem 'Tajawal', sans-serif;
     cursor: pointer;
+}
+
+a.library-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
 }
 
 .library-trigger:hover {
@@ -888,6 +951,21 @@ select:focus {
     border-color: #b82d45;
     background: #fff0f3;
     color: #b82d45;
+}
+
+@media (max-width: 600px) {
+    .hadith-card-text {
+        font-size: 1.25rem;
+    }
+
+    .hadith-card-header {
+        font-size: 1rem;
+    }
+
+    .hadith-narrator,
+    .hadith-reference {
+        font-size: 0.95rem;
+    }
 }
 
 .load-more-button {

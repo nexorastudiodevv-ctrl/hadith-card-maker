@@ -1,6 +1,9 @@
-const CACHE_NAME = 'nabawi-v4';
+const CACHE_NAME = 'nabawi-v18';
 const assets = [
     'index.html',
+    'adhkar.html',
+    'adhkar.css',
+    'adhkar.js',
     'style.css',
     'script.js',
     'manifest.json',
