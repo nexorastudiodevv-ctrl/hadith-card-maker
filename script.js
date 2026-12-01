@@ -433,6 +433,54 @@ function loadPendingAdhkar() {
     document.querySelector('.main-content').scrollIntoView({ behavior: 'smooth' });
 }
 
+function loadPendingHadith() {
+    let serialized;
+    try {
+        serialized = localStorage.getItem('nabawi-pending-hadith');
+    } catch (error) {
+        console.error('تعذر قراءة الحديث المنقول إلى المصمم.', error);
+        showToast('تعذر فتح الحديث المنقول.');
+        return;
+    }
+    if (!serialized) return;
+
+    let item;
+    try {
+        item = JSON.parse(serialized);
+    } catch (error) {
+        console.error('تعذر تحليل الحديث المنقول إلى المصمم.', error);
+        showToast('تعذر قراءة الحديث المنقول.');
+        return;
+    }
+    if (!item || typeof item.text !== 'string' || typeof item.reference !== 'string' ||
+        typeof item.source !== 'string') {
+        console.error('بيانات الحديث المنقول غير صالحة.');
+        showToast('بيانات الحديث المنقول غير صالحة.');
+        return;
+    }
+
+    clearTimeout(editorHistoryTimer);
+    recordEditorState();
+    document.getElementById('cardText').value =
+        `قال رسول الله ﷺ:\n${item.text}\n\nالتخريج: ${item.reference}`;
+    document.getElementById('cardSource').value = item.source;
+    drawCanvas();
+    recordEditorState();
+
+    let pendingHadithCleared = true;
+    try {
+        localStorage.removeItem('nabawi-pending-hadith');
+    } catch (error) {
+        console.error('تعذر حذف نسخة الحديث المنقول بعد فتحها.', error);
+        pendingHadithCleared = false;
+    }
+
+    showToast(pendingHadithCleared
+        ? 'تم نقل الحديث ومرجعه إلى المصمم.'
+        : 'تم نقل الحديث، لكن تعذر حذف النسخة المؤقتة.');
+    document.querySelector('.main-content').scrollIntoView({ behavior: 'smooth' });
+}
+
 function showSalatModal() {
     const modal = document.getElementById('salatModal');
     if (modal) modal.style.display = 'flex';
@@ -1012,32 +1060,7 @@ const collectionUsageHistory = Object.fromEntries(
     Object.keys(hadithCollections).map((source) => [source, readLocalHadithList(`${source}-history`)])
 );
 
-const bukhariArabicNames = {
-    '1': 'بدء الوحي', '2': 'الإيمان', '3': 'العلم', '4': 'الوضوء', '5': 'الغسل',
-    '6': 'الحيض', '7': 'التيمم', '8': 'الصلاة', '9': 'مواقيت الصلاة', '10': 'الأذان',
-    '11': 'الجمعة', '12': 'صلاة الخوف', '13': 'العيدان', '14': 'الوتر', '15': 'الاستسقاء',
-    '16': 'الكسوف', '17': 'السجود عند تلاوة القرآن', '18': 'تقصير الصلاة', '19': 'صلاة الليل',
-    '20': 'فضائل المسجد الحرام والمسجد النبوي', '21': 'الأعمال في الصلاة', '22': 'السهو في الصلاة',
-    '23': 'الجنائز', '24': 'الزكاة', '25': 'الحج', '26': 'العمرة',
-    '27': 'المحصرون عن الحج', '28': 'جزاء الصيد', '29': 'فضائل المدينة', '30': 'الصوم',
-    '31': 'صلاة التراويح', '32': 'فضائل ليلة القدر', '33': 'الاعتكاف',
-    '34': 'البيع والتجارة', '35': 'السلم', '36': 'الشفعة', '37': 'الإجارة',
-    '38': 'الحوالة', '39': 'الكفالة', '40': 'الوكالة', '41': 'الحرث والمزارعة',
-    '42': 'المساقاة', '43': 'القروض والإعسار والتفليس', '44': 'الخصومات', '45': 'اللقطة',
-    '46': 'المظالم', '47': 'الشركة', '48': 'الرهن', '49': 'العتق', '50': 'المكاتب',
-    '51': 'الهبة', '52': 'الشهادات', '53': 'الصلح', '54': 'الشروط', '55': 'الوصايا',
-    '56': 'الجهاد', '57': 'الخمس', '58': 'الجزية والموادعة', '59': 'بدء الخلق',
-    '60': 'الأنبياء', '61': 'فضائل النبي وصحابته', '62': 'صحابة النبي',
-    '63': 'فضائل الأنصار', '64': 'المغازي', '65': 'التفسير', '66': 'فضائل القرآن',
-    '67': 'النكاح', '68': 'الطلاق', '69': 'النفقات', '70': 'الطعام',
-    '71': 'العقيقة', '72': 'الذبح والصيد', '73': 'الأضاحي', '74': 'الأشربة',
-    '75': 'المرضى', '76': 'الطب', '77': 'اللباس', '78': 'الأدب',
-    '79': 'الاستئذان', '80': 'الدعوات', '81': 'الرقاق', '82': 'القدر',
-    '83': 'الأيمان والنذور', '84': 'الكفارات', '85': 'الفرائض', '86': 'الحدود',
-    '87': 'الديات', '88': 'المرتدون', '89': 'الإكراه', '90': 'الحيل',
-    '91': 'تعبير الرؤيا', '92': 'الفتن', '93': 'الأحكام', '94': 'التمني',
-    '95': 'الأخبار الأحادية', '96': 'الاعتصام بالكتاب والسنة', '97': 'التوحيد'
-};
+const bukhariArabicNames = window.NABAWI_BUKHARI_BOOK_NAMES;
 
 const normalizeArabic = (value) => String(value || '')
     .replace(/[أإآٱ]/g, 'ا')
@@ -1661,6 +1684,11 @@ document.querySelectorAll('.occasion-preset').forEach((button) => {
 });
 document.querySelectorAll('.library-source').forEach((button) => {
     button.addEventListener('click', () => {
+        if (button.dataset.source !== 'hisn') {
+            window.location.href =
+                `hadith-library.html?source=${encodeURIComponent(button.dataset.source)}`;
+            return;
+        }
         librarySource = button.dataset.source;
         document.querySelectorAll('.library-source').forEach((tab) => tab.classList.remove('active'));
         button.classList.add('active');
@@ -1687,6 +1715,8 @@ refreshSavedProjects();
 editorHistory.push(captureProjectState());
 updateUndoButton();
 loadPendingAdhkar();
+loadPendingHadith();
+if (window.location.hash === '#library') openBukhariLibrary();
 [
     'cardText', 'cardSource', 'themeSelect', 'formatSelect', 'bgColor',
     'textColor', 'accentColor', 'fontFamily', 'fontSize', 'textureIntensity', 'exportFormat'

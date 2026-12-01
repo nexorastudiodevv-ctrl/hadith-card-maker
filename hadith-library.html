@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#043927" />
+    <meta
+      name="description"
+      content="اقرأ وابحث في كتب الحديث النبوي، واطلع على المراجع واستخدم الحديث في تصميم بطاقتك."
+    />
+    <link rel="canonical" href="https://hadith.nexorastudio-eg.com/hadith-library.html" />
+    <link rel="icon" type="image/png" href="icons.png" />
+    <link rel="manifest" href="manifest.json" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Tajawal:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="adhkar.css" />
+    <link rel="stylesheet" href="hadith-library.css" />
+    <title>مكتبة الحديث | المصمم النبوي</title>
+  </head>
+  <body>
+    <main class="app-wrapper adhkar-wrapper hadith-library-wrapper">
+      <header class="main-header adhkar-header">
+        <a class="adhkar-logo" href="index.html#library" aria-label="العودة إلى المكتبة الإسلامية">
+          <img src="icons.png" alt="" />
+        </a>
+        <h1 id="collectionTitle">مكتبة الحديث النبوي</h1>
+        <p id="collectionDescription">اقرأ الأحاديث وابحث فيها واستخدمها في تصميم بطاقتك.</p>
+        <a class="adhkar-back-link" href="index.html#library">العودة إلى المكتبة الإسلامية</a>
+      </header>
+
+      <section class="adhkar-page hadith-reader" aria-labelledby="readerHeading">
+        <div class="adhkar-intro">
+          <h2 id="readerHeading">الأحاديث</h2>
+          <p>اختر كتابًا فرعيًا أو ابحث في نص الحديث ورقمه وراويه.</p>
+        </div>
+
+        <div class="hadith-library-controls">
+          <label class="sr-only" for="hadithSearch">البحث في الأحاديث</label>
+          <input
+            id="hadithSearch"
+            type="search"
+            placeholder="ابحث في نص الحديث أو رقمه..."
+            autocomplete="off"
+          />
+          <label for="hadithBookFilter">الكتاب:</label>
+          <select id="hadithBookFilter">
+            <option value="all">جميع الكتب</option>
+          </select>
+          <label for="hadithNarratorFilter">الراوي:</label>
+          <input
+            id="hadithNarratorFilter"
+            type="search"
+            placeholder="ابحث باسم الراوي..."
+            autocomplete="off"
+          />
+        </div>
+
+        <div class="hadith-reader-actions">
+          <button type="button" class="adhkar-tab active" data-view="all">كل الأحاديث</button>
+          <button type="button" class="adhkar-tab" data-view="favorites">المفضلة ★</button>
+          <button type="button" class="adhkar-tab" data-view="history">سجل الاستخدام ◷</button>
+          <button type="button" class="hadith-reader-action" id="randomHadithBtn">حديث عشوائي 🎲</button>
+          <button type="button" class="hadith-reader-action" id="dailyHadithBtn">حديث اليوم 📅</button>
+        </div>
+
+        <p id="hadithStatus" class="adhkar-status" role="status" aria-live="polite">
+          جارٍ تحميل الأحاديث...
+        </p>
+        <div id="hadithList" class="adhkar-list"></div>
+      </section>
+
+      <footer class="main-footer adhkar-footer">
+        <p>موقع المصمم النبوي</p>
+        <a href="https://hadith.nexorastudio-eg.com/">hadith.nexorastudio-eg.com</a>
+      </footer>
+    </main>
+    <script src="hadith-book-names.js"></script>
+    <script src="hadith-library.js"></script>
+  </body>
+</html>

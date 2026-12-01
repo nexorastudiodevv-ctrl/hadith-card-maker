@@ -1,0 +1,132 @@
+.hadith-library-wrapper {
+    min-height: 100vh;
+}
+
+.hadith-reader {
+    padding-bottom: 20px;
+}
+
+.hadith-library-controls {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+    max-width: 760px;
+    margin: 0 auto 16px;
+}
+
+.hadith-library-controls label {
+    color: #fff;
+    font-weight: 700;
+}
+
+.hadith-library-controls input,
+.hadith-library-controls select {
+    width: 100%;
+    min-width: 0;
+    min-height: 46px;
+    box-sizing: border-box;
+    padding: 10px 12px;
+    border: 1px solid rgba(197, 160, 89, 0.7);
+    border-radius: 12px;
+    background: #fff;
+    font: 1rem 'Tajawal', sans-serif;
+}
+
+#hadithSearch {
+    grid-column: 1 / -1;
+}
+
+.hadith-reader-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+}
+
+.hadith-reader-actions .adhkar-tab {
+    padding: 8px 14px;
+}
+
+.hadith-reader-action {
+    min-height: 44px;
+    padding: 8px 14px;
+    border: 1px solid var(--gold);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+    cursor: pointer;
+    font: 700 1rem 'Tajawal', sans-serif;
+}
+
+.hadith-reader-action:hover {
+    background: var(--gold);
+    color: #17251d;
+}
+
+.hadith-reference,
+.hadith-grade {
+    padding-top: 12px;
+    border-top: 1px solid #e6dfc9;
+    color: #5d5d55;
+    line-height: 1.8;
+}
+
+.hadith-grade {
+    margin-top: 10px;
+}
+
+.hadith-reader-card .adhkar-text {
+    font-size: 1.3rem;
+}
+
+.hadith-reader-card .adhkar-use-button {
+    min-height: 38px;
+    padding: 6px 16px;
+}
+
+.hadith-load-more,
+.hadith-retry {
+    min-height: 44px;
+    padding: 8px 18px;
+    border: 1px solid var(--gold);
+    border-radius: 12px;
+    background: var(--primary-green);
+    color: #fff;
+    cursor: pointer;
+    font: 700 1rem 'Tajawal', sans-serif;
+}
+
+.hadith-load-more {
+    display: block;
+    margin: 4px auto;
+}
+
+.hadith-reader-error {
+    color: #fff;
+    text-align: center;
+}
+
+@media (max-width: 600px) {
+    .hadith-library-controls {
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 8px;
+    }
+
+    .hadith-library-controls label[for="hadithNarratorFilter"] {
+        grid-column: 1 / -1;
+    }
+
+    .hadith-library-controls #hadithNarratorFilter {
+        grid-column: 1 / -1;
+    }
+
+    .hadith-reader-actions .adhkar-tab,
+    .hadith-reader-action {
+        flex: 1 1 auto;
+    }
+
+    .hadith-reader-card .adhkar-text {
+        font-size: 1.2rem;
+    }
+}
