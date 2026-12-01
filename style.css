@@ -158,12 +158,101 @@ body {
 .preset-preview.modern { background: linear-gradient(135deg, #f4efe4 55%, #1f4d3d 56%, #f4efe4 65%); }
 .preset-preview.cream { background: linear-gradient(135deg, #f5f5dc 55%, #043927 56%, #c5a059 65%); }
 .preset-preview.daily { background: linear-gradient(135deg, #e9efe9 55%, #17684f 56%, #d4af37 65%); }
+.preset-preview.faith { background: linear-gradient(180deg, #f8f6f1 0 20%, #246ca6 21% 40%, #f8f6f1 41% 56%, #b5091d 57% 76%, #179948 77%); }
 .preset-preview.red { background: linear-gradient(135deg, #4a0404 55%, #d4af37 56%, #7a1010 65%); }
 .preset-preview.editorial { background: linear-gradient(135deg, #5a5128 10%, #fffdf4 11%, #fffdf4 78%, #111827 79%, #111827 88%, #ffffff 89%); }
 .preset-preview.durar { background: linear-gradient(135deg, #ffffff 0 25%, #f1c75b 26% 31%, #1f7a3d 32% 68%, #f7f4e8 69%); }
 .preset-preview.ramadan-paper { background: linear-gradient(135deg, #f4efe4 0 68%, #b6a34d 69% 74%, #274b38 75%); }
 .preset-preview.wooden { background: linear-gradient(135deg, #f7efe1 0 16%, #6f4327 17% 24%, #fffdf7 25% 82%, #7a4a2d 83%); }
 .preset-preview.custom { background: linear-gradient(135deg, #315c75 55%, #ffffff 56%, #d4af37 65%); }
+
+.sticker-options {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin: 8px 0 16px;
+}
+
+.sticker-option {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: 1px solid rgba(197, 160, 89, 0.4);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.72);
+    color: var(--primary-green);
+    padding: 7px 5px;
+    cursor: pointer;
+    font-family: 'Tajawal', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 700;
+}
+
+.sticker-option:hover,
+.sticker-option.active {
+    border-color: var(--gold-bright);
+    background: #fff;
+    box-shadow: 0 5px 12px rgba(4, 57, 39, 0.1);
+}
+
+.sticker-option:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.sticker-upload-option {
+    margin: 0;
+}
+
+.sticker-file-input {
+    display: none;
+}
+
+.custom-sticker-preview {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+}
+
+.custom-sticker-preview[hidden] {
+    display: none;
+}
+
+.custom-paper-preview {
+    width: 24px;
+    height: 24px;
+    object-fit: cover;
+}
+
+.custom-paper-preview[hidden] {
+    display: none;
+}
+
+.sticker-icon {
+    min-width: 24px;
+    font-size: 1.15rem;
+    line-height: 1;
+}
+
+.sticker-icon-dates {
+    position: relative;
+    height: 23px;
+}
+
+.sticker-icon-dates::before {
+    content: "";
+    position: absolute;
+    top: 5px;
+    left: 8px;
+    width: 8px;
+    height: 14px;
+    border-radius: 50%;
+    background: #8a431e;
+    box-shadow: 7px 2px 0 #a85b25, -5px 3px 0 #6e3419;
+    transform: rotate(28deg);
+}
 
 .occasion-presets {
     display: grid;
@@ -346,6 +435,21 @@ canvas {
     max-width: 100%;
     height: auto;
     border-radius: 10px;
+}
+
+canvas.has-selected-sticker {
+    touch-action: none;
+    cursor: grab;
+}
+
+canvas.is-dragging-sticker {
+    cursor: grabbing;
+}
+
+.sticker-help {
+    margin: -8px 0 12px;
+    color: var(--primary-green);
+    font-size: 0.8rem;
 }
 
 .preview-controls {

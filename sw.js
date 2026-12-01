@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nabawi-v22';
+const CACHE_NAME = 'nabawi-v31';
 const collectionDataFiles = new Set([
     'data-muslim.json',
     'data-abudawud.json',

@@ -3,7 +3,11 @@ const collectionSources = {
     muslim: { title: 'صحيح مسلم', file: 'data-muslim.json' },
     abudawud: { title: 'سنن أبي داود', file: 'data-abudawud.json' },
     tirmidhi: { title: 'جامع الترمذي', file: 'data-tirmidhi.json' },
-    nasai: { title: 'سنن النسائي', file: 'data-nasai.json' }
+    nasai: { title: 'سنن النسائي', file: 'data-nasai.json' },
+    hisn: {
+        title: 'حصن المسلم',
+        file: 'https://raw.githubusercontent.com/rn0x/hisn_almuslim_json/main/hisn_almuslim.json'
+    }
 };
 
 const bukhariArabicBookNames = window.NABAWI_BUKHARI_BOOK_NAMES;
@@ -11,12 +15,20 @@ const bukhariArabicBookNames = window.NABAWI_BUKHARI_BOOK_NAMES;
 const source = new URLSearchParams(window.location.search).get('source');
 const collection = collectionSources[source];
 const collectionTitle = document.getElementById('collectionTitle');
+const collectionDescription = document.getElementById('collectionDescription');
 const readerHeading = document.getElementById('readerHeading');
+const readerInstructions = document.getElementById('readerInstructions');
 const hadithSearch = document.getElementById('hadithSearch');
+const hadithSearchLabel = document.querySelector('label[for="hadithSearch"]');
 const bookFilter = document.getElementById('hadithBookFilter');
+const bookFilterLabel = document.querySelector('label[for="hadithBookFilter"]');
 const narratorFilter = document.getElementById('hadithNarratorFilter');
+const narratorFilterLabel = document.querySelector('label[for="hadithNarratorFilter"]');
 const hadithStatus = document.getElementById('hadithStatus');
 const hadithList = document.getElementById('hadithList');
+const allItemsTab = document.querySelector('[data-view="all"]');
+const randomItemButton = document.getElementById('randomHadithBtn');
+const dailyItemButton = document.getElementById('dailyHadithBtn');
 
 let hadiths = [];
 let filteredHadiths = [];
@@ -61,6 +73,10 @@ function getHadithText(hadith) {
 }
 
 function getReference(hadith) {
+    if (source === 'hisn') {
+        const footnote = hadith.footnote ? `، التخريج: ${hadith.footnote}` : '';
+        return `حصن المسلم، ${hadith.category}، الذكر رقم ${getHadithNumber(hadith)}${footnote}`;
+    }
     const hadithNumber = source === 'bukhari'
         ? hadith.reference?.hadith || getHadithNumber(hadith)
         : getHadithNumber(hadith);
@@ -118,10 +134,13 @@ function populateBookFilter(metadata = {}) {
         books.set(id, name);
     });
 
-    bookFilter.replaceChildren(new Option('جميع الكتب', 'all'));
+    bookFilter.replaceChildren(new Option(source === 'hisn' ? 'جميع الفئات' : 'جميع الكتب', 'all'));
     [...books.entries()]
         .sort((left, right) => Number.parseInt(left[0], 10) - Number.parseInt(right[0], 10))
-        .forEach(([id, name]) => bookFilter.add(new Option(`${id}. ${name}`, id)));
+        .forEach(([id, name]) => {
+            const label = source === 'hisn' ? name : `${id}. ${name}`;
+            bookFilter.add(new Option(label, id));
+        });
 }
 
 function applyFilters() {
@@ -162,7 +181,7 @@ function createHadithCard(hadith) {
     const heading = document.createElement('div');
     heading.className = 'adhkar-card-heading';
     const title = document.createElement('strong');
-    title.textContent = `حديث ${getHadithNumber(hadith)}`;
+    title.textContent = `${source === 'hisn' ? 'الذكر' : 'حديث'} ${getHadithNumber(hadith)}`;
     const bookName = document.createElement('span');
     bookName.textContent = getBookName(hadith) || collection.title;
     heading.append(title, bookName);
@@ -188,7 +207,8 @@ function createHadithCard(hadith) {
     const actions = document.createElement('div');
     actions.className = 'adhkar-actions';
     actions.append(
-        makeAction('نسخ الحديث', 'adhkar-copy-button', (event) => copyHadith(hadith, event.currentTarget)),
+        makeAction(source === 'hisn' ? 'نسخ الذكر' : 'نسخ الحديث', 'adhkar-copy-button', (event) =>
+            copyHadith(hadith, event.currentTarget)),
         makeAction('استخدام في المصمم', 'adhkar-use-button', (event) => useInDesigner(hadith, event.currentTarget)),
         makeAction(
             favoriteIds.includes(getHadithId(hadith)) ? 'إزالة من المفضلة ★' : 'إضافة للمفضلة ☆',
@@ -216,9 +236,12 @@ function renderHadiths() {
     );
     visibleHadiths.forEach((hadith) => hadithList.append(createHadithCard(hadith)));
 
+    const itemLabel = source === 'hisn' ? 'ذكر' : 'حديث';
     hadithStatus.textContent = filteredHadiths.length
-        ? `${filteredHadiths.length.toLocaleString('ar-SA')} حديث في ${collection.title}`
-        : 'لا توجد أحاديث مطابقة للبحث أو هذا القسم فارغ.';
+        ? `${filteredHadiths.length.toLocaleString('ar-SA')} ${itemLabel} في ${collection.title}`
+        : source === 'hisn'
+            ? 'لا توجد أذكار مطابقة للبحث أو هذه الفئة فارغة.'
+            : 'لا توجد أحاديث مطابقة للبحث أو هذا القسم فارغ.';
 
     const nextStartIndex = visibleStartIndex + visibleHadithCount;
     if (nextStartIndex < filteredHadiths.length) {
@@ -258,7 +281,9 @@ function useInDesigner(hadith, button) {
     const transfer = {
         text: getHadithText(hadith),
         reference: getReference(hadith),
-        source: `${collection.title} — حديث رقم ${getHadithNumber(hadith)}`
+        source: source === 'hisn'
+            ? `${collection.title} — ${hadith.category}، الذكر رقم ${getHadithNumber(hadith)}`
+            : `${collection.title} — حديث رقم ${getHadithNumber(hadith)}`
     };
     try {
         localStorage.setItem('nabawi-pending-hadith', JSON.stringify(transfer));
@@ -298,7 +323,7 @@ async function copyHadith(hadith, button) {
     recordUsage(hadith);
     button.textContent = 'تم النسخ ✓';
     setTimeout(() => {
-        if (button.isConnected) button.textContent = 'نسخ الحديث';
+        if (button.isConnected) button.textContent = source === 'hisn' ? 'نسخ الذكر' : 'نسخ الحديث';
     }, 1400);
 }
 
@@ -355,21 +380,73 @@ function showLoadError() {
     hadithList.append(message, retry);
 }
 
+function configureReaderForSource() {
+    const isHisn = source === 'hisn';
+    collectionTitle.textContent = collection.title;
+    document.title = `${collection.title} | المصمم النبوي`;
+    readerHeading.textContent = isHisn ? 'الأذكار' : 'الأحاديث';
+    collectionDescription.textContent = isHisn
+        ? 'اقرأ الأذكار وابحث فيها واطلع على مصادرها واستخدمها في تصميم بطاقتك.'
+        : 'اقرأ الأحاديث وابحث فيها واستخدمها في تصميم بطاقتك.';
+    readerInstructions.textContent = isHisn
+        ? 'اختر فئة الذكر أو ابحث في نصه ورقمه.'
+        : 'اختر كتابًا فرعيًا أو ابحث في نص الحديث ورقمه وراويه.';
+    bookFilterLabel.textContent = isHisn ? 'الفئة:' : 'الكتاب:';
+    hadithSearchLabel.textContent = isHisn ? 'البحث في الأذكار' : 'البحث في الأحاديث';
+    narratorFilter.hidden = isHisn;
+    narratorFilterLabel.hidden = isHisn;
+    hadithSearch.placeholder = isHisn
+        ? 'ابحث في نص الذكر أو رقمه...'
+        : 'ابحث في نص الحديث أو رقمه...';
+    allItemsTab.textContent = isHisn ? 'كل الأذكار' : 'كل الأحاديث';
+    randomItemButton.textContent = isHisn ? 'ذكر عشوائي 🎲' : 'حديث عشوائي 🎲';
+    dailyItemButton.textContent = isHisn ? 'ذكر اليوم 📅' : 'حديث اليوم 📅';
+}
+
 async function loadCollection() {
     hadithList.replaceChildren();
     hadithStatus.textContent = `جارٍ تحميل ${collection.title}...`;
     try {
-        const response = await fetch(collection.file);
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const data = await response.json();
-        if (!Array.isArray(data.hadiths)) throw new Error('Invalid Hadith collection data');
-        hadiths = data.hadiths;
+        let data;
+        try {
+            const response = await fetch(collection.file);
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            data = await response.json();
+        } catch (networkError) {
+            if (source !== 'hisn') throw networkError;
+            const cachedData = localStorage.getItem('hisn-muslim-offline-data');
+            if (!cachedData) throw networkError;
+            data = JSON.parse(cachedData);
+        }
+
+        if (source === 'hisn') {
+            hadiths = Object.entries(data || {}).flatMap(([category, categoryData]) => {
+                if (!Array.isArray(categoryData?.text)) return [];
+                return categoryData.text.map((text, index) => ({
+                    id: `${category}::${index + 1}`,
+                    number: index + 1,
+                    category,
+                    bookId: category,
+                    bookName: category,
+                    text,
+                    footnote: Array.isArray(categoryData.footnote)
+                        ? categoryData.footnote[index] || ''
+                        : ''
+                }));
+            });
+            if (!hadiths.length) throw new Error('Invalid Hisn Al-Muslim data');
+            try {
+                localStorage.setItem('hisn-muslim-offline-data', JSON.stringify(data));
+            } catch (error) {
+                console.error('تعذر حفظ نسخة حصن المسلم للاستخدام دون اتصال.', error);
+            }
+        } else {
+            if (!Array.isArray(data.hadiths)) throw new Error('Invalid Hadith collection data');
+            hadiths = data.hadiths;
+        }
         favoriteIds = readLocalList(`${source}-favorites`);
         historyIds = readLocalList(`${source}-history`);
         populateBookFilter(data.metadata || {});
-        collectionTitle.textContent = collection.title;
-        readerHeading.textContent = collection.title;
-        document.title = `${collection.title} | المصمم النبوي`;
         applyFilters();
     } catch (error) {
         console.error(`تعذر تحميل ${collection.title}.`, error);
@@ -393,6 +470,7 @@ if (!collection) {
     hadithStatus.textContent = 'ارجع إلى المكتبة الإسلامية واختر كتابًا للقراءة.';
     hadithList.replaceChildren();
 } else {
+    configureReaderForSource();
     favoriteIds = readLocalList(`${source}-favorites`);
     historyIds = readLocalList(`${source}-history`);
     const canonicalLink = document.querySelector('link[rel="canonical"]');

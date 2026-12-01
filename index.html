@@ -187,6 +187,10 @@
                 <span class="preset-preview daily"></span>
                 <span>يومي</span>
               </button>
+              <button type="button" class="design-preset" data-preset="faith" title="تصميم دعوي بالأشرطة الملونة">
+                <span class="preset-preview faith"></span>
+                <span>دعوي</span>
+              </button>
               <button type="button" class="design-preset" data-preset="red" title="العثماني الملكي">
                 <span class="preset-preview red"></span>
                 <span>عثماني</span>
@@ -212,6 +216,92 @@
                 <span>تصميمي</span>
               </button>
             </div>
+            <label>ورقة البطاقة:</label>
+            <div class="sticker-options paper-options" role="group" aria-label="اختيار ورقة البطاقة">
+              <button
+                type="button"
+                class="sticker-option paper-option"
+                id="defaultPaperButton"
+                aria-pressed="true"
+              >
+                <span class="sticker-icon" aria-hidden="true">▤</span>
+                <span>الافتراضية</span>
+              </button>
+              <button
+                type="button"
+                class="sticker-option paper-option"
+                id="customPaperButton"
+                aria-pressed="false"
+                disabled
+              >
+                <img class="sticker-icon custom-paper-preview" id="customPaperPreview" alt="" hidden>
+                <span class="sticker-icon" id="customPaperPlaceholder" aria-hidden="true">📄</span>
+                <span>ورقتي</span>
+              </button>
+              <label class="sticker-option paper-option sticker-upload-option" for="customPaperInput">
+                <span class="sticker-icon" aria-hidden="true">＋</span>
+                <span>إضافة من الهاتف</span>
+              </label>
+            </div>
+            <p class="sticker-help">اختر صورة لتكون خلفية الحديث والملصقات.</p>
+            <input
+              class="sticker-file-input"
+              id="customPaperInput"
+              type="file"
+              accept="image/*"
+              aria-label="اختر صورة ورقة من الهاتف"
+            >
+            <label>ملصق البطاقة:</label>
+            <div class="sticker-options" role="group" aria-label="اختيار ملصق للبطاقة">
+              <button type="button" class="sticker-option" data-sticker="dates" aria-pressed="false">
+                <span class="sticker-icon sticker-icon-dates" aria-hidden="true"></span>
+                <span>تمر</span>
+              </button>
+              <button type="button" class="sticker-option" data-sticker="palm" aria-pressed="false">
+                <span class="sticker-icon" aria-hidden="true">🌴</span>
+                <span>نخلة</span>
+              </button>
+              <button type="button" class="sticker-option" data-sticker="mosque" aria-pressed="false">
+                <span class="sticker-icon" aria-hidden="true">🕌</span>
+                <span>مسجد</span>
+              </button>
+              <button type="button" class="sticker-option" data-sticker="kaaba" aria-pressed="false">
+                <span class="sticker-icon" aria-hidden="true">🕋</span>
+                <span>الكعبة</span>
+              </button>
+              <button type="button" class="sticker-option" data-sticker="house" aria-pressed="false">
+                <span class="sticker-icon" aria-hidden="true">🏠</span>
+                <span>بيت</span>
+              </button>
+              <button
+                type="button"
+                class="sticker-option"
+                id="customStickerOption"
+                data-sticker="custom"
+                aria-pressed="false"
+                disabled
+              >
+                <img class="sticker-icon custom-sticker-preview" id="customStickerPreview" alt="" hidden>
+                <span class="sticker-icon" id="customStickerPlaceholder" aria-hidden="true">✨</span>
+                <span>ملصقي</span>
+              </button>
+              <label class="sticker-option sticker-upload-option" for="customStickerInput">
+                <span class="sticker-icon" aria-hidden="true">＋</span>
+                <span>إضافة من الهاتف</span>
+              </label>
+              <button type="button" class="sticker-option" id="removeStickerBtn" disabled>
+                <span class="sticker-icon" aria-hidden="true">×</span>
+                <span>إزالة</span>
+              </button>
+            </div>
+            <p class="sticker-help">أضف عدة ملصقات، واسحب أي ملصق داخل البطاقة لتحريكه.</p>
+            <input
+              class="sticker-file-input"
+              id="customStickerInput"
+              type="file"
+              accept="image/*"
+              aria-label="اختر صورة ملصق من الهاتف"
+            >
             <label>قوالب المناسبات:</label>
             <div class="occasion-presets" aria-label="قوالب المناسبات">
               <button type="button" class="occasion-preset" data-occasion="ramadan">

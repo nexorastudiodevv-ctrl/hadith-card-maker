@@ -6,6 +6,27 @@ let currentTextFontSize = 50;
 let currentCardHeading = 'الحديث الشريف';
 let currentCardOccasion = null;
 let currentCardStyle = 'classic';
+let stickers = [];
+let selectedStickerId = null;
+let customStickerAssets = [];
+const customStickerImages = new Map();
+let customPaperData = null;
+let customPaperActive = false;
+const customPaperImage = new Image();
+let isDraggingSticker = false;
+let activeStickerPointerId = null;
+let stickerDragOffset = { x: 0, y: 0 };
+const availableStickers = new Set(['dates', 'palm', 'mosque', 'kaaba', 'house', 'custom']);
+const customStickerFileInput = document.getElementById('customStickerInput');
+const customStickerButton = document.getElementById('customStickerOption');
+const customStickerPreview = document.getElementById('customStickerPreview');
+const customStickerPlaceholder = document.getElementById('customStickerPlaceholder');
+const removeStickerButton = document.getElementById('removeStickerBtn');
+const customPaperInput = document.getElementById('customPaperInput');
+const defaultPaperButton = document.getElementById('defaultPaperButton');
+const customPaperButton = document.getElementById('customPaperButton');
+const customPaperPreview = document.getElementById('customPaperPreview');
+const customPaperPlaceholder = document.getElementById('customPaperPlaceholder');
 let editorHistory = [];
 let editorHistoryTimer = null;
 let toastTimer = null;
@@ -95,6 +116,7 @@ const designPresets = {
     modern: { theme: 'andalusian', bg: '#f4efe4', text: '#1f4d3d', accent: '#2f7860', font: "'Cairo', sans-serif", size: 46 },
     cream: { theme: 'andalusian', bg: '#f5f5dc', text: '#043927', accent: '#c5a059', font: "'Amiri', serif", size: 50 },
     daily: { theme: 'emerald', bg: '#e9efe9', text: '#17684f', accent: '#d4af37', font: "'Cairo', sans-serif", size: 44 },
+    faith: { theme: 'andalusian', bg: '#fffdf8', text: '#171717', accent: '#1c5d91', font: "'Amiri', serif", size: 48, style: 'faith' },
     red: { theme: 'ottoman', bg: '#4a0404', text: '#ffffff', accent: '#d4af37', font: "'Tajawal', sans-serif", size: 50 },
     editorial: { theme: 'andalusian', bg: '#f7f3df', text: '#111827', accent: '#5a5128', font: "'Amiri', serif", size: 50, style: 'editorial' },
     durar: { theme: 'emerald', bg: '#fdfbf2', text: '#174d2a', accent: '#bf9a3a', font: "'Amiri', serif", size: 48, style: 'durar' },
@@ -237,6 +259,11 @@ function captureProjectState() {
         heading: currentCardHeading,
         occasion: currentCardOccasion,
         style: currentCardStyle,
+        stickers: stickers.map((sticker) => ({ ...sticker })),
+        selectedStickerId,
+        customStickerAssets: customStickerAssets.map((asset) => ({ ...asset })),
+        customPaperData,
+        customPaperActive,
         theme: document.getElementById('themeSelect').value,
         format: document.getElementById('formatSelect').value,
         bg: document.getElementById('bgColor').value,
@@ -326,6 +353,337 @@ function updateUndoButton() {
     document.getElementById('undoBtn').disabled = editorHistory.length < 2;
 }
 
+function getSelectedSticker() {
+    return stickers.find((sticker) => sticker.id === selectedStickerId) || null;
+}
+
+function addSticker(type, customAssetId = null) {
+    if (!availableStickers.has(type) ||
+        (type === 'custom' && !customStickerAssets.some((asset) => asset.id === customAssetId))) {
+        console.error('تعذر اختيار الملصق المطلوب.');
+        showToast(type === 'custom' ? 'أضف صورة من الهاتف أولًا.' : 'الملصق المحدد غير متاح.');
+        return;
+    }
+
+    const position = getDefaultStickerPosition(stickers.length);
+    const sticker = {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        type,
+        x: position.x / canvas.width,
+        y: position.y / canvas.height
+    };
+    if (type === 'custom') sticker.assetId = customAssetId;
+    stickers.push(sticker);
+    selectedStickerId = sticker.id;
+    updateStickerButtons();
+    drawCanvas();
+    recordEditorState();
+}
+
+function removeSelectedSticker() {
+    if (!selectedStickerId) return;
+    stickers = stickers.filter((sticker) => sticker.id !== selectedStickerId);
+    selectedStickerId = stickers.length ? stickers[stickers.length - 1].id : null;
+    updateStickerButtons();
+    drawCanvas();
+    recordEditorState();
+    showToast('تمت إزالة الملصق المحدد.');
+}
+
+function updateStickerButtons() {
+    const selectedSticker = getSelectedSticker();
+    const latestAsset = customStickerAssets[customStickerAssets.length - 1];
+    document.querySelectorAll('.sticker-option[data-sticker]').forEach((button) => {
+        const isActive = button.dataset.sticker === 'custom'
+            ? selectedSticker?.type === 'custom' && selectedSticker.assetId === latestAsset?.id
+            : button.dataset.sticker === (selectedSticker?.type || '');
+        button.classList.toggle('active', isActive);
+        button.setAttribute('aria-pressed', String(isActive));
+    });
+    removeStickerButton.disabled = !selectedSticker;
+    canvas.classList.toggle('has-selected-sticker', stickers.length > 0);
+}
+
+function updateCustomStickerOption() {
+    const latestAsset = customStickerAssets[customStickerAssets.length - 1];
+    customStickerButton.disabled = !latestAsset;
+    customStickerPreview.hidden = !latestAsset;
+    customStickerPlaceholder.hidden = Boolean(latestAsset);
+    if (latestAsset) customStickerPreview.src = latestAsset.data;
+    else customStickerPreview.removeAttribute('src');
+}
+
+function updatePaperButtons() {
+    defaultPaperButton.classList.toggle('active', !customPaperActive);
+    defaultPaperButton.setAttribute('aria-pressed', String(!customPaperActive));
+    customPaperButton.disabled = !customPaperData;
+    customPaperButton.classList.toggle('active', customPaperActive);
+    customPaperButton.setAttribute('aria-pressed', String(customPaperActive));
+    customPaperPreview.hidden = !customPaperData;
+    customPaperPlaceholder.hidden = Boolean(customPaperData);
+    if (customPaperData) customPaperPreview.src = customPaperData;
+    else customPaperPreview.removeAttribute('src');
+}
+
+function restorePaperState(state) {
+    customPaperData = typeof state.customPaperData === 'string' &&
+        /^data:image\/(?:png|webp);base64,/.test(state.customPaperData)
+        ? state.customPaperData
+        : null;
+    customPaperActive = Boolean(customPaperData && state.customPaperActive);
+    if (customPaperData) customPaperImage.src = customPaperData;
+    updatePaperButtons();
+}
+
+function setPaperActive(active) {
+    if (active && !customPaperData) return;
+    if (customPaperActive === active) return;
+    customPaperActive = active;
+    updatePaperButtons();
+    drawCanvas();
+    recordEditorState();
+}
+
+async function addCustomPaper(file) {
+    if (!file.type.startsWith('image/')) {
+        showToast('اختر صورة ورقة بصيغة مدعومة مثل PNG أو JPG أو WEBP.');
+        return;
+    }
+    if (file.size > 20 * 1024 * 1024) {
+        showToast('حجم صورة الورقة يجب ألا يتجاوز 20 ميجابايت.');
+        return;
+    }
+
+    let paperData;
+    try {
+        const image = new Image();
+        const objectUrl = URL.createObjectURL(file);
+        try {
+            await new Promise((resolve, reject) => {
+                image.onload = resolve;
+                image.onerror = () => reject(new Error('تعذر قراءة صورة الورقة المحددة.'));
+                image.src = objectUrl;
+            });
+        } finally {
+            URL.revokeObjectURL(objectUrl);
+        }
+
+        if (image.naturalWidth * image.naturalHeight > 40000000) {
+            throw new Error('دقة صورة الورقة عالية جدًا. اختر صورة أصغر.');
+        }
+
+        const maxDimension = 1600;
+        const scale = Math.min(1, maxDimension / Math.max(image.naturalWidth, image.naturalHeight));
+        const paperCanvas = document.createElement('canvas');
+        paperCanvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+        paperCanvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+        const paperContext = paperCanvas.getContext('2d');
+        if (!paperContext) throw new Error('تعذر تجهيز صورة الورقة.');
+        paperContext.drawImage(image, 0, 0, paperCanvas.width, paperCanvas.height);
+
+        const webpData = paperCanvas.toDataURL('image/webp', 0.84);
+        paperData = webpData.startsWith('data:image/webp')
+            ? webpData
+            : paperCanvas.toDataURL('image/png');
+        if (paperData.length > 1500000) {
+            throw new Error('صورة الورقة كبيرة بعد التجهيز. اختر صورة أصغر.');
+        }
+    } catch (error) {
+        console.error('تعذر إضافة ورقة من الهاتف.', error);
+        showToast(error instanceof Error ? error.message : 'تعذر تحميل صورة الورقة.');
+        return;
+    }
+
+    customPaperData = paperData;
+    customPaperImage.src = paperData;
+    customPaperActive = true;
+    updatePaperButtons();
+    drawCanvas();
+    recordEditorState();
+    showToast('تمت إضافة الورقة إلى التصميم.');
+}
+
+function getStickerSize() {
+    return Math.min(92, canvas.width * 0.1);
+}
+
+function getDefaultStickerPosition(index) {
+    const size = getStickerSize();
+    const halfSize = size / 2;
+    const spacing = size + 12;
+    const columns = Math.max(1, Math.floor((canvas.width - 80) / spacing));
+    const column = index % columns;
+    const row = Math.floor(index / columns);
+    return {
+        x: Math.max(halfSize, canvas.width - halfSize - 40 - column * spacing),
+        y: Math.max(halfSize, canvas.height - halfSize - 40 - row * spacing)
+    };
+}
+
+function getStickerGeometry(sticker, index) {
+    const size = getStickerSize();
+    const halfSize = size / 2;
+    const defaultPosition = getDefaultStickerPosition(index);
+    const positionX = Number.isFinite(sticker.x) ? sticker.x * canvas.width : defaultPosition.x;
+    const positionY = Number.isFinite(sticker.y) ? sticker.y * canvas.height : defaultPosition.y;
+    return {
+        x: Math.max(halfSize, Math.min(canvas.width - halfSize, positionX)),
+        y: Math.max(halfSize, Math.min(canvas.height - halfSize, positionY)),
+        size
+    };
+}
+
+function getCustomStickerImage(assetId) {
+    const existingImage = customStickerImages.get(assetId);
+    if (existingImage) return existingImage;
+    const asset = customStickerAssets.find((item) => item.id === assetId);
+    if (!asset) return null;
+
+    const image = new Image();
+    image.onload = () => {
+        if (stickers.some((sticker) => sticker.assetId === assetId)) drawCanvas();
+    };
+    image.onerror = () => {
+        console.error('تعذر عرض صورة الملصق المخصص.');
+        showToast('تعذر عرض صورة الملصق. اختر صورة أخرى.');
+    };
+    customStickerImages.set(assetId, image);
+    image.src = asset.data;
+    return image;
+}
+
+function getCanvasPoint(event) {
+    const bounds = canvas.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) return null;
+    return {
+        x: (event.clientX - bounds.left) * canvas.width / bounds.width,
+        y: (event.clientY - bounds.top) * canvas.height / bounds.height
+    };
+}
+
+function startStickerDrag(event) {
+    if (!stickers.length || event.button !== 0) return;
+    const point = getCanvasPoint(event);
+    if (!point) return;
+    const drawOrder = stickers.map((sticker, index) => ({ sticker, index }));
+    const selectedIndex = drawOrder.findIndex(({ sticker }) => sticker.id === selectedStickerId);
+    if (selectedIndex >= 0) drawOrder.push(drawOrder.splice(selectedIndex, 1)[0]);
+    let hit = null;
+    for (let index = drawOrder.length - 1; index >= 0; index -= 1) {
+        const { sticker, index: stickerIndex } = drawOrder[index];
+        const geometry = getStickerGeometry(sticker, stickerIndex);
+        const hitPadding = Math.max(10, geometry.size * 0.12);
+        if (Math.abs(point.x - geometry.x) <= geometry.size / 2 + hitPadding &&
+            Math.abs(point.y - geometry.y) <= geometry.size / 2 + hitPadding) {
+            hit = { sticker, geometry };
+            break;
+        }
+    }
+    if (!hit) return;
+
+    selectedStickerId = hit.sticker.id;
+    updateStickerButtons();
+    drawCanvas();
+    isDraggingSticker = true;
+    activeStickerPointerId = event.pointerId;
+    stickerDragOffset = { x: point.x - hit.geometry.x, y: point.y - hit.geometry.y };
+    canvas.setPointerCapture(event.pointerId);
+    canvas.classList.add('is-dragging-sticker');
+    event.preventDefault();
+}
+
+function moveSticker(event) {
+    if (!isDraggingSticker || event.pointerId !== activeStickerPointerId) return;
+    const point = getCanvasPoint(event);
+    if (!point) return;
+    const sticker = getSelectedSticker();
+    if (!sticker) return;
+    const halfSize = getStickerSize() / 2;
+    const centerX = Math.max(
+        halfSize,
+        Math.min(canvas.width - halfSize, point.x - stickerDragOffset.x)
+    );
+    const centerY = Math.max(
+        halfSize,
+        Math.min(canvas.height - halfSize, point.y - stickerDragOffset.y)
+    );
+    sticker.x = centerX / canvas.width;
+    sticker.y = centerY / canvas.height;
+    drawCanvas();
+    event.preventDefault();
+}
+
+function finishStickerDrag(event) {
+    if (!isDraggingSticker || event.pointerId !== activeStickerPointerId) return;
+    isDraggingSticker = false;
+    activeStickerPointerId = null;
+    canvas.classList.remove('is-dragging-sticker');
+    if (canvas.hasPointerCapture(event.pointerId)) {
+        canvas.releasePointerCapture(event.pointerId);
+    }
+    recordEditorState();
+}
+
+async function addCustomSticker(file) {
+    if (!file.type.startsWith('image/')) {
+        showToast('اختر صورة بصيغة مدعومة مثل PNG أو JPG أو WEBP.');
+        return;
+    }
+    if (file.size > 20 * 1024 * 1024) {
+        showToast('حجم الصورة يجب ألا يتجاوز 20 ميجابايت.');
+        return;
+    }
+
+    let stickerData;
+    try {
+        const image = new Image();
+        const objectUrl = URL.createObjectURL(file);
+        try {
+            await new Promise((resolve, reject) => {
+                image.onload = resolve;
+                image.onerror = () => reject(new Error('تعذر قراءة الصورة المحددة.'));
+                image.src = objectUrl;
+            });
+        } finally {
+            URL.revokeObjectURL(objectUrl);
+        }
+
+        if (image.naturalWidth * image.naturalHeight > 40000000) {
+            throw new Error('دقة الصورة عالية جدًا. اختر صورة أصغر.');
+        }
+
+        const maxDimension = 256;
+        const scale = Math.min(1, maxDimension / Math.max(image.naturalWidth, image.naturalHeight));
+        const stickerCanvas = document.createElement('canvas');
+        stickerCanvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+        stickerCanvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+        const stickerContext = stickerCanvas.getContext('2d');
+        if (!stickerContext) throw new Error('تعذر تجهيز الصورة للبطاقة.');
+        stickerContext.drawImage(image, 0, 0, stickerCanvas.width, stickerCanvas.height);
+
+        const webpData = stickerCanvas.toDataURL('image/webp', 0.82);
+        stickerData = webpData.startsWith('data:image/webp')
+            ? webpData
+            : stickerCanvas.toDataURL('image/png');
+        if (stickerData.length > 350000) {
+            throw new Error('الصورة الناتجة كبيرة. اختر صورة أبسط أو أصغر.');
+        }
+    } catch (error) {
+        console.error('تعذر إضافة ملصق من الهاتف.', error);
+        showToast(error instanceof Error ? error.message : 'تعذر تحميل الصورة.');
+        return;
+    }
+
+    const asset = {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        data: stickerData
+    };
+    customStickerAssets.push(asset);
+    updateCustomStickerOption();
+    addSticker('custom', asset.id);
+    showToast('تمت إضافة الملصق إلى البطاقة.');
+}
+
 function recordEditorState() {
     const snapshot = captureProjectState();
     const serialized = JSON.stringify(snapshot);
@@ -340,6 +698,57 @@ function recordEditorState() {
 function queueEditorState() {
     clearTimeout(editorHistoryTimer);
     editorHistoryTimer = setTimeout(recordEditorState, 350);
+}
+
+function restoreStickerState(state) {
+    customStickerAssets = Array.isArray(state.customStickerAssets)
+        ? state.customStickerAssets.filter((asset) =>
+            typeof asset?.id === 'string' &&
+            /^data:image\/(?:png|webp);base64,/.test(asset.data)
+        ).map((asset) => ({ id: asset.id, data: asset.data }))
+        : [];
+    if (!customStickerAssets.length &&
+        typeof state.customStickerData === 'string' &&
+        /^data:image\/(?:png|webp);base64,/.test(state.customStickerData)) {
+        customStickerAssets.push({ id: 'legacy-custom-sticker', data: state.customStickerData });
+    }
+    customStickerImages.clear();
+
+    if (Array.isArray(state.stickers)) {
+        const assetIds = new Set(customStickerAssets.map((asset) => asset.id));
+        stickers = state.stickers.filter((sticker) =>
+            availableStickers.has(sticker?.type) &&
+            (sticker.type !== 'custom' || assetIds.has(sticker.assetId))
+        ).map((sticker, index) => ({
+            id: typeof sticker.id === 'string' && sticker.id ? sticker.id : `sticker-${index}`,
+            type: sticker.type,
+            x: Number.isFinite(sticker.x) ? Math.max(0, Math.min(1, sticker.x)) : null,
+            y: Number.isFinite(sticker.y) ? Math.max(0, Math.min(1, sticker.y)) : null,
+            ...(sticker.type === 'custom' ? { assetId: sticker.assetId } : {})
+        }));
+    } else if (availableStickers.has(state.sticker)) {
+        const customAsset = customStickerAssets[0];
+        if (state.sticker !== 'custom' || customAsset) {
+            const position = state.stickerPosition;
+            stickers = [{
+                id: 'legacy-sticker',
+                type: state.sticker,
+                x: Number.isFinite(position?.x) ? Math.max(0, Math.min(1, position.x)) : null,
+                y: Number.isFinite(position?.y) ? Math.max(0, Math.min(1, position.y)) : null,
+                ...(state.sticker === 'custom' ? { assetId: customAsset.id } : {})
+            }];
+        } else {
+            stickers = [];
+        }
+    } else {
+        stickers = [];
+    }
+
+    selectedStickerId = stickers.some((sticker) => sticker.id === state.selectedStickerId)
+        ? state.selectedStickerId
+        : (stickers.length ? stickers[stickers.length - 1].id : null);
+    updateCustomStickerOption();
+    updateStickerButtons();
 }
 
 function restoreEditorState(state) {
@@ -357,6 +766,8 @@ function restoreEditorState(state) {
     currentCardHeading = state.heading || 'الحديث الشريف';
     currentCardOccasion = state.occasion || null;
     currentCardStyle = state.style || 'classic';
+    restoreStickerState(state);
+    restorePaperState(state);
     document.querySelectorAll('.occasion-preset').forEach((button) => {
         button.classList.toggle('active', button.dataset.occasion === currentCardOccasion);
     });
@@ -520,19 +931,30 @@ function drawCanvas() {
     const color = document.getElementById('textColor').value;
     const accentColor = document.getElementById('accentColor').value;
     const textureIntensity = document.getElementById('textureIntensity').value / 100;
+    const isFaithStyle = currentCardStyle === 'faith';
+    const faithTextLines = cardText.split(/\r?\n/);
+    const hasFaithHeading = isFaithStyle && faithTextLines.length > 1 &&
+        faithTextLines[0].trim() && faithTextLines.slice(1).join('\n').trim();
+    const faithHeadingText = hasFaithHeading ? faithTextLines.shift().trim() : currentCardHeading;
+    const textForLayout = hasFaithHeading ? faithTextLines.join('\n').trim() : cardText;
     const isSpecialStyle = [
         'editorial',
         'durar',
         'ramadanPaper',
-        'wooden'
+        'wooden',
+        'faith'
     ].includes(currentCardStyle);
 
     // رسم الخلفية الملونة
     ctx.fillStyle = bgColor;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
+    const hasCustomPaper = customPaperActive &&
+        customPaperImage.complete &&
+        customPaperImage.naturalWidth > 0;
 
-    // إضافة تأثير ملمس الورق الرخامي
-    if (textureImg.complete) {
+    if (hasCustomPaper) {
+        drawCustomPaperBackground();
+    } else if (textureImg.complete) {
         ctx.save();
         const pattern = ctx.createPattern(textureImg, 'repeat');
         ctx.globalCompositeOperation = 'overlay'; // دمج الملمس مع اللون ليعطي تأثير الرخام
@@ -542,7 +964,7 @@ function drawCanvas() {
         ctx.restore();
     }
 
-    if (isSpecialStyle) {
+    if (isSpecialStyle && !hasCustomPaper) {
         drawSpecialCardFrame(ctx, canvas.width, canvas.height, accentColor, currentCardStyle);
     }
 
@@ -555,7 +977,7 @@ function drawCanvas() {
     ctx.strokeRect(-10, -10, canvas.width + 20, canvas.height + 20);
     ctx.restore();
 
-    if (!isSpecialStyle) {
+    if (!isSpecialStyle && !hasCustomPaper) {
         // 1. رسم محراب إسلامي (Arch) كإطار للمحتوى
         drawIslamicArch(ctx, canvas.width, canvas.height, accentColor);
 
@@ -569,9 +991,13 @@ function drawCanvas() {
         drawBotanicalOrnaments(ctx, canvas.width, canvas.height, accentColor);
     }
 
-    const sidePadding = isSpecialStyle ? (canvas.width < 1080 ? 140 : 170) : 300;
+    const sidePadding = isFaithStyle
+        ? (canvas.width < 1080 ? 120 : 150)
+        : (isSpecialStyle ? (canvas.width < 1080 ? 140 : 170) : 300);
     const maxWidth = canvas.width - sidePadding;
-    const textTop = isSpecialStyle ? Math.max(250, canvas.height * 0.25) : Math.max(230, canvas.height * 0.24);
+    const textTop = isFaithStyle
+        ? Math.max(270, canvas.height * 0.26)
+        : (isSpecialStyle ? Math.max(250, canvas.height * 0.25) : Math.max(230, canvas.height * 0.24));
     let takhrijLines = [];
     let takhrijFontSize = 24;
     if (takhrijText) {
@@ -594,7 +1020,7 @@ function drawCanvas() {
     const minSize = Math.min(30, preferredSize);
     let textLayout = createTextLayout(
         ctx,
-        cardText,
+        textForLayout,
         maxWidth,
         availableHeight,
         fontFamily,
@@ -608,9 +1034,30 @@ function drawCanvas() {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.direction = 'rtl';
-    ctx.font = `bold 40px ${fontFamily}`;
-    ctx.fillStyle = accentColor;
-    ctx.fillText(currentCardHeading, canvas.width / 2, 180);
+    if (isFaithStyle) {
+        const headingWidth = canvas.width - sidePadding;
+        const headingHeight = Math.max(104, canvas.height * 0.105);
+        const headingX = (canvas.width - headingWidth) / 2;
+        const headingY = Math.max(50, canvas.height * 0.055);
+        drawRoundedRectangle(ctx, headingX, headingY, headingWidth, headingHeight, headingHeight * 0.22);
+        const headingGradient = ctx.createLinearGradient(headingX, headingY, headingX + headingWidth, headingY + headingHeight);
+        headingGradient.addColorStop(0, '#2b7fbd');
+        headingGradient.addColorStop(1, '#12477f');
+        ctx.fillStyle = headingGradient;
+        ctx.fill();
+        let headingFontSize = 48;
+        ctx.font = `bold ${headingFontSize}px ${fontFamily}`;
+        while (ctx.measureText(faithHeadingText).width > headingWidth - 48 && headingFontSize > 30) {
+            headingFontSize -= 2;
+            ctx.font = `bold ${headingFontSize}px ${fontFamily}`;
+        }
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(faithHeadingText, canvas.width / 2, headingY + headingHeight / 2, headingWidth - 48);
+    } else {
+        ctx.font = `bold 40px ${fontFamily}`;
+        ctx.fillStyle = accentColor;
+        ctx.fillText(currentCardHeading, canvas.width / 2, 180);
+    }
 
     // Keep every page at the same readable size and vertically center its text.
     const pageLines = cardPages[currentCardPage] || [];
@@ -623,7 +1070,27 @@ function drawCanvas() {
     ctx.font = `bold ${currentTextFontSize}px ${fontFamily}`;
     ctx.fillStyle = color;
     pageLines.forEach((line, index) => {
-        ctx.fillText(line, canvas.width / 2, firstLineY + index * lineHeight);
+        const lineY = firstLineY + index * lineHeight;
+        if (isFaithStyle && index > 1 && line.trim()) {
+            const bandHeight = lineHeight * 0.9;
+            const bandWidth = maxWidth - 24;
+            const bandX = (canvas.width - bandWidth) / 2;
+            const bandY = lineY - bandHeight / 2;
+            drawRoundedRectangle(ctx, bandX, bandY, bandWidth, bandHeight, bandHeight * 0.22);
+            const bandGradient = ctx.createLinearGradient(bandX, bandY, bandX + bandWidth, bandY + bandHeight);
+            const colors = index % 2 === 0
+                ? ['#d10d20', '#870512']
+                : ['#1ca34c', '#087235'];
+            bandGradient.addColorStop(0, colors[0]);
+            bandGradient.addColorStop(1, colors[1]);
+            ctx.fillStyle = bandGradient;
+            ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(line, canvas.width / 2, lineY, bandWidth - 44);
+        } else {
+            ctx.fillStyle = color;
+            ctx.fillText(line, canvas.width / 2, lineY);
+        }
     });
 
     if (cardPages.length > 1) {
@@ -653,9 +1120,46 @@ function drawCanvas() {
         ctx.fillText(source, canvas.width / 2, canvas.height - 145, canvas.width - 160);
     }
 
+    const selectedSticker = getSelectedSticker();
+    const stickerDrawOrder = stickers
+        .filter((sticker) => sticker.id !== selectedStickerId)
+        .concat(selectedSticker ? [selectedSticker] : []);
+    stickerDrawOrder.forEach((sticker) => {
+        const index = stickers.findIndex((item) => item.id === sticker.id);
+        const geometry = getStickerGeometry(sticker, index);
+        const stickerX = geometry.x - geometry.size / 2;
+        const stickerY = geometry.y - geometry.size / 2;
+        if (sticker.type === 'custom') {
+            const image = getCustomStickerImage(sticker.assetId);
+            if (image?.complete && image.naturalWidth) {
+                drawCustomSticker(ctx, image, stickerX, stickerY, geometry.size);
+            }
+        } else {
+            drawSticker(ctx, sticker.type, stickerX, stickerY, geometry.size);
+        }
+    });
+
     drawWatermark(ctx, canvas.width, canvas.height, accentColor, fontFamily);
     updatePaginationControls();
     updateLayoutStatus(textLayout);
+}
+
+function drawCustomPaperBackground() {
+    const scale = Math.max(
+        canvas.width / customPaperImage.naturalWidth,
+        canvas.height / customPaperImage.naturalHeight
+    );
+    const width = customPaperImage.naturalWidth * scale;
+    const height = customPaperImage.naturalHeight * scale;
+    ctx.save();
+    ctx.drawImage(
+        customPaperImage,
+        (canvas.width - width) / 2,
+        (canvas.height - height) / 2,
+        width,
+        height
+    );
+    ctx.restore();
 }
 
 function drawWatermark(context, width, height, accentColor, fontFamily) {
@@ -677,6 +1181,215 @@ function drawWatermark(context, width, height, accentColor, fontFamily) {
     context.strokeText('hadith.nexorastudio-eg.com', width / 2, height - 28);
     context.fillText('hadith.nexorastudio-eg.com', width / 2, height - 28);
     context.restore();
+}
+
+function drawRoundedRectangle(context, x, y, width, height, radius) {
+    const cornerRadius = Math.min(radius, width / 2, height / 2);
+    context.beginPath();
+    context.moveTo(x + cornerRadius, y);
+    context.arcTo(x + width, y, x + width, y + height, cornerRadius);
+    context.arcTo(x + width, y + height, x, y + height, cornerRadius);
+    context.arcTo(x, y + height, x, y, cornerRadius);
+    context.arcTo(x, y, x + width, y, cornerRadius);
+    context.closePath();
+}
+
+function drawSticker(context, sticker, x, y, size) {
+    context.save();
+    context.shadowColor = 'rgba(0, 0, 0, 0.2)';
+    context.shadowBlur = size * 0.1;
+    context.fillStyle = '#ffffff';
+    drawRoundedRectangle(context, x, y, size, size, size * 0.24);
+    context.fill();
+    context.shadowBlur = 0;
+    context.strokeStyle = '#e3d8c6';
+    context.lineWidth = Math.max(2, size * 0.025);
+    context.stroke();
+    context.translate(x + size * 0.12, y + size * 0.12);
+    context.scale(size * 0.0076, size * 0.0076);
+    context.lineCap = 'round';
+    context.lineJoin = 'round';
+
+    if (sticker === 'dates') {
+        context.strokeStyle = '#47723b';
+        context.lineWidth = 5;
+        context.beginPath();
+        context.moveTo(50, 66);
+        context.lineTo(53, 30);
+        context.moveTo(52, 48);
+        context.quadraticCurveTo(35, 38, 29, 27);
+        context.moveTo(52, 43);
+        context.quadraticCurveTo(68, 34, 74, 22);
+        context.stroke();
+        [[37, 58, -0.3], [52, 52, 0.2], [65, 60, -0.1]].forEach(([cx, cy, angle]) => {
+            context.save();
+            context.translate(cx, cy);
+            context.rotate(angle);
+            const dateGradient = context.createLinearGradient(-8, -14, 8, 14);
+            dateGradient.addColorStop(0, '#bd7137');
+            dateGradient.addColorStop(1, '#713416');
+            context.fillStyle = dateGradient;
+            context.beginPath();
+            context.ellipse(0, 0, 8, 13, 0, 0, Math.PI * 2);
+            context.fill();
+            context.strokeStyle = '#f2c08a';
+            context.lineWidth = 1.5;
+            context.beginPath();
+            context.moveTo(-2, -7);
+            context.quadraticCurveTo(1, 0, 2, 7);
+            context.stroke();
+            context.restore();
+        });
+    } else if (sticker === 'palm') {
+        context.fillStyle = '#8b552f';
+        context.beginPath();
+        context.moveTo(44, 83);
+        context.quadraticCurveTo(51, 60, 49, 37);
+        context.lineTo(58, 37);
+        context.quadraticCurveTo(56, 61, 63, 83);
+        context.closePath();
+        context.fill();
+        context.strokeStyle = '#397a3e';
+        context.lineWidth = 7;
+        [[2, 22], [15, 5], [38, 0], [62, 3], [82, 19], [97, 39]].forEach(([endX, endY]) => {
+            context.beginPath();
+            context.moveTo(53, 38);
+            context.quadraticCurveTo((53 + endX) / 2, endY + 10, endX, endY);
+            context.stroke();
+        });
+        context.fillStyle = '#c28a37';
+        context.beginPath();
+        context.ellipse(47, 42, 4, 7, -0.4, 0, Math.PI * 2);
+        context.ellipse(57, 42, 4, 7, 0.4, 0, Math.PI * 2);
+        context.fill();
+    } else if (sticker === 'mosque') {
+        context.fillStyle = '#d9e8d9';
+        context.strokeStyle = '#32724b';
+        context.lineWidth = 4;
+        context.beginPath();
+        context.moveTo(22, 43);
+        context.lineTo(78, 43);
+        context.lineTo(78, 78);
+        context.lineTo(22, 78);
+        context.closePath();
+        context.fill();
+        context.stroke();
+        context.fillStyle = '#32724b';
+        context.fillRect(13, 34, 9, 44);
+        context.fillRect(78, 34, 9, 44);
+        context.beginPath();
+        context.moveTo(10, 34);
+        context.lineTo(17.5, 23);
+        context.lineTo(25, 34);
+        context.moveTo(75, 34);
+        context.lineTo(82.5, 23);
+        context.lineTo(90, 34);
+        context.fill();
+        context.beginPath();
+        context.moveTo(31, 43);
+        context.quadraticCurveTo(50, 14, 69, 43);
+        context.closePath();
+        context.fillStyle = '#6f9c65';
+        context.fill();
+        context.beginPath();
+        context.arc(50, 31, 7, Math.PI, 0);
+        context.lineTo(50, 31);
+        context.fillStyle = '#d5a83b';
+        context.fill();
+        context.fillStyle = '#32724b';
+        context.beginPath();
+        context.moveTo(43, 78);
+        context.lineTo(43, 62);
+        context.quadraticCurveTo(50, 51, 57, 62);
+        context.lineTo(57, 78);
+        context.closePath();
+        context.fill();
+    } else if (sticker === 'kaaba') {
+        context.fillStyle = '#25242a';
+        context.beginPath();
+        context.moveTo(25, 31);
+        context.lineTo(53, 20);
+        context.lineTo(77, 31);
+        context.lineTo(49, 43);
+        context.closePath();
+        context.fill();
+        context.beginPath();
+        context.moveTo(25, 31);
+        context.lineTo(49, 43);
+        context.lineTo(49, 80);
+        context.lineTo(25, 67);
+        context.closePath();
+        context.fillStyle = '#17171b';
+        context.fill();
+        context.beginPath();
+        context.moveTo(49, 43);
+        context.lineTo(77, 31);
+        context.lineTo(77, 68);
+        context.lineTo(49, 80);
+        context.closePath();
+        context.fillStyle = '#29272c';
+        context.fill();
+        context.strokeStyle = '#d1a83f';
+        context.lineWidth = 6;
+        context.beginPath();
+        context.moveTo(26, 42);
+        context.lineTo(49, 54);
+        context.lineTo(76, 42);
+        context.stroke();
+        context.fillStyle = '#d1a83f';
+        context.fillRect(56, 52, 9, 20);
+        context.strokeStyle = '#f2d879';
+        context.lineWidth = 2;
+        context.strokeRect(56, 52, 9, 20);
+    } else if (sticker === 'house') {
+        context.fillStyle = '#e5cda2';
+        context.strokeStyle = '#76533a';
+        context.lineWidth = 4;
+        context.beginPath();
+        context.moveTo(23, 42);
+        context.lineTo(50, 20);
+        context.lineTo(78, 42);
+        context.lineTo(73, 45);
+        context.lineTo(73, 78);
+        context.lineTo(28, 78);
+        context.lineTo(28, 45);
+        context.closePath();
+        context.fill();
+        context.stroke();
+        context.fillStyle = '#8a4d33';
+        context.beginPath();
+        context.moveTo(17, 43);
+        context.lineTo(50, 14);
+        context.lineTo(84, 43);
+        context.lineTo(78, 49);
+        context.lineTo(50, 25);
+        context.lineTo(23, 49);
+        context.closePath();
+        context.fill();
+        context.fillStyle = '#6194a0';
+        context.fillRect(34, 49, 10, 10);
+        context.fillRect(57, 49, 10, 10);
+        context.fillStyle = '#76533a';
+        context.fillRect(46, 61, 12, 17);
+    }
+
+    context.restore();
+}
+
+function drawCustomSticker(context, image, x, y, size) {
+    const scale = Math.min(
+        size / image.naturalWidth,
+        size / image.naturalHeight
+    );
+    const width = image.naturalWidth * scale;
+    const height = image.naturalHeight * scale;
+    context.drawImage(
+        image,
+        x + (size - width) / 2,
+        y + (size - height) / 2,
+        width,
+        height
+    );
 }
 
 function drawIslamicArch(ctx, w, h, accent) {
@@ -759,7 +1472,13 @@ function drawBotanicalOrnaments(ctx, w, h, accent) {
 function drawSpecialCardFrame(ctx, w, h, accent, style) {
     ctx.save();
 
-    if (style === 'editorial') {
+    if (style === 'faith') {
+        ctx.fillStyle = '#fffdf8';
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = '#e8e1d5';
+        ctx.lineWidth = 5;
+        ctx.strokeRect(36, 36, w - 72, h - 72);
+    } else if (style === 'editorial') {
         ctx.fillStyle = '#faf7e9';
         ctx.fillRect(0, 0, w, h);
         ctx.fillStyle = '#4d4a22';
@@ -1675,6 +2394,43 @@ document.getElementById('undoBtn')?.addEventListener('click', undoEditorChange);
 document.querySelectorAll('.design-preset').forEach((button) => {
     button.addEventListener('click', () => applyDesignPreset(button.dataset.preset));
 });
+document.querySelectorAll('.sticker-option').forEach((button) => {
+    if (button.dataset.sticker) {
+        button.addEventListener('click', () => {
+            const latestAsset = customStickerAssets[customStickerAssets.length - 1];
+            addSticker(button.dataset.sticker, latestAsset?.id || null);
+        });
+    }
+});
+removeStickerButton.addEventListener('click', removeSelectedSticker);
+defaultPaperButton.addEventListener('click', () => setPaperActive(false));
+customPaperButton.addEventListener('click', () => setPaperActive(true));
+canvas.addEventListener('pointerdown', startStickerDrag);
+canvas.addEventListener('pointermove', moveSticker);
+canvas.addEventListener('pointerup', finishStickerDrag);
+canvas.addEventListener('pointercancel', finishStickerDrag);
+customStickerFileInput.addEventListener('change', (event) => {
+    const input = event.currentTarget;
+    const file = input.files[0];
+    input.value = '';
+    if (file) void addCustomSticker(file);
+});
+customPaperInput.addEventListener('change', (event) => {
+    const input = event.currentTarget;
+    const file = input.files[0];
+    input.value = '';
+    if (file) void addCustomPaper(file);
+});
+customPaperImage.onload = () => {
+    if (customPaperActive) drawCanvas();
+};
+customPaperImage.onerror = () => {
+    console.error('تعذر عرض صورة الورقة المخصصة.');
+    showToast('تعذر عرض صورة الورقة. اختر صورة أخرى.');
+};
+updateStickerButtons();
+updateCustomStickerOption();
+updatePaperButtons();
 document.getElementById('savePresetBtn')?.addEventListener('click', saveCustomDesignPreset);
 document.getElementById('saveProjectBtn')?.addEventListener('click', saveProject);
 document.getElementById('loadProjectBtn')?.addEventListener('click', loadProject);
@@ -1684,30 +2440,8 @@ document.querySelectorAll('.occasion-preset').forEach((button) => {
 });
 document.querySelectorAll('.library-source').forEach((button) => {
     button.addEventListener('click', () => {
-        if (button.dataset.source !== 'hisn') {
-            window.location.href =
-                `hadith-library.html?source=${encodeURIComponent(button.dataset.source)}`;
-            return;
-        }
-        librarySource = button.dataset.source;
-        document.querySelectorAll('.library-source').forEach((tab) => tab.classList.remove('active'));
-        button.classList.add('active');
-        filteredHadiths = [];
-        visibleHadithCount = 40;
-        document.getElementById('hadithList').innerHTML = '';
-        document.getElementById('libraryTitle').textContent =
-            librarySource === 'hisn'
-                ? 'حصن المسلم'
-                : librarySource === 'bukhari'
-                    ? 'صحيح الإمام البخاري'
-                    : hadithCollections[librarySource].title;
-        document.getElementById('hadithNarratorFilter').style.display =
-            librarySource === 'hisn' ? 'none' : '';
-        document.querySelector('label[for="hadithNarratorFilter"]').style.display =
-            librarySource === 'hisn' ? 'none' : '';
-        document.querySelector('label[for="hadithBookFilter"]').textContent =
-            librarySource === 'hisn' ? 'اختر فئة الذكر:' : 'اختر الكتاب:';
-        loadActiveLibrarySource();
+        window.location.href =
+            `hadith-library.html?source=${encodeURIComponent(button.dataset.source)}`;
     });
 });
 loadCustomDesignPreset();

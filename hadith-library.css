@@ -20,6 +20,10 @@
     font-weight: 700;
 }
 
+.hadith-library-controls [hidden] {
+    display: none;
+}
+
 .hadith-library-controls input,
 .hadith-library-controls select {
     width: 100%;
