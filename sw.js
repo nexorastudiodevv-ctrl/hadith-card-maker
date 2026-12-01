@@ -1,4 +1,10 @@
-const CACHE_NAME = 'nabawi-v18';
+const CACHE_NAME = 'nabawi-v19';
+const collectionDataFiles = new Set([
+    'data-muslim.json',
+    'data-abudawud.json',
+    'data-tirmidhi.json',
+    'data-nasai.json'
+]);
 const assets = [
     'index.html',
     'adhkar.html',
@@ -21,6 +27,21 @@ self.addEventListener('install', event => {
 });
 
 self.addEventListener('fetch', event => {
+    const requestUrl = new URL(event.request.url);
+    const requestFile = requestUrl.pathname.split('/').pop();
+    if (requestUrl.origin === self.location.origin && collectionDataFiles.has(requestFile)) {
+        event.respondWith((async () => {
+            const cache = await caches.open(CACHE_NAME);
+            const cached = await cache.match(event.request);
+            if (cached) return cached;
+
+            const response = await fetch(event.request);
+            if (response.ok) await cache.put(event.request, response.clone());
+            return response;
+        })());
+        return;
+    }
+
     event.respondWith(
         caches.match(event.request).then(response => {
             // محاولة جلب الملف من الشبكة إذا لم يكن موجوداً في التخزين المؤقت

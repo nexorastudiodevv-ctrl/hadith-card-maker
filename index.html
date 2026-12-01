@@ -403,16 +403,6 @@
 
     <div id="libraryModal" class="modal-overlay library-modal" aria-hidden="true">
       <div id="libraryPanel" class="library-panel" role="dialog" aria-modal="true" aria-labelledby="libraryTitle">
-        <button
-          type="button"
-          id="libraryDragHandle"
-          class="library-drag-handle"
-          aria-label="اسحب لتكبير أو تصغير نافذة المكتبة"
-          aria-controls="libraryPanel"
-          aria-expanded="false"
-        >
-          <span></span>
-        </button>
         <header class="library-header">
           <div>
             <span class="library-kicker">الكتاب الموثق</span>
@@ -423,6 +413,10 @@
 
         <div class="library-source-tabs" aria-label="اختر مصدر المكتبة">
           <button type="button" class="library-source active" data-source="bukhari">صحيح البخاري</button>
+          <button type="button" class="library-source" data-source="muslim">صحيح مسلم</button>
+          <button type="button" class="library-source" data-source="abudawud">سنن أبي داود</button>
+          <button type="button" class="library-source" data-source="tirmidhi">جامع الترمذي</button>
+          <button type="button" class="library-source" data-source="nasai">سنن النسائي</button>
           <button type="button" class="library-source" data-source="hisn">حصن المسلم</button>
         </div>
 
@@ -446,6 +440,16 @@
         </div>
 
         <div class="library-status" id="libraryStatus" aria-live="polite">جارٍ تحميل الأحاديث...</div>
+        <button
+          type="button"
+          id="libraryDragHandle"
+          class="library-drag-handle"
+          aria-label="اسحب لأعلى لتكبير مساحة قراءة الأحاديث أو لأسفل لتصغيرها"
+          aria-controls="libraryPanel"
+          aria-expanded="false"
+        >
+          <span></span>
+        </button>
         <div class="hadith-list" id="hadithList"></div>
       </div>
     </div>

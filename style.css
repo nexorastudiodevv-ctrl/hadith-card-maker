@@ -839,6 +839,7 @@ a.library-trigger {
 
 .library-source-tabs {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
     padding: 12px 28px 0;
 }
