@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nabawi-v31';
+const CACHE_NAME = 'nabawi-v33';
 const collectionDataFiles = new Set([
     'data-muslim.json',
     'data-abudawud.json',
@@ -7,8 +7,11 @@ const collectionDataFiles = new Set([
 ]);
 const assets = [
     'index.html',
+    'seerah.html',
     'adhkar.html',
     'hadith-library.html',
+    'seerah.css',
+    'seerah.js',
     'adhkar.css',
     'adhkar.js',
     'hadith-library.css',

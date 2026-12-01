@@ -892,6 +892,57 @@ function loadPendingHadith() {
     document.querySelector('.main-content').scrollIntoView({ behavior: 'smooth' });
 }
 
+function loadPendingSeerah() {
+    let serialized;
+    try {
+        serialized = localStorage.getItem('nabawi-pending-seerah');
+    } catch (error) {
+        console.error('تعذر قراءة فصل السيرة المنقول إلى المصمم.', error);
+        showToast('تعذر فتح فصل السيرة المنقول.');
+        return;
+    }
+    if (!serialized) return;
+
+    let item;
+    try {
+        item = JSON.parse(serialized);
+    } catch (error) {
+        console.error('تعذر تحليل فصل السيرة المنقول إلى المصمم.', error);
+        showToast('تعذر قراءة فصل السيرة المنقول.');
+        return;
+    }
+    if (!item || typeof item.text !== 'string' || typeof item.title !== 'string') {
+        console.error('بيانات فصل السيرة المنقول غير صالحة.');
+        showToast('بيانات فصل السيرة المنقول غير صالحة.');
+        return;
+    }
+
+    clearTimeout(editorHistoryTimer);
+    recordEditorState();
+    currentCardHeading = item.title;
+    currentCardOccasion = null;
+    document.querySelectorAll('.occasion-preset').forEach((button) => {
+        button.classList.remove('active');
+    });
+    document.getElementById('cardText').value = item.text;
+    document.getElementById('cardSource').value = `السيرة النبوية — ${item.title}`;
+    drawCanvas();
+    recordEditorState();
+
+    let pendingSeerahCleared = true;
+    try {
+        localStorage.removeItem('nabawi-pending-seerah');
+    } catch (error) {
+        console.error('تعذر حذف نسخة فصل السيرة بعد فتحها.', error);
+        pendingSeerahCleared = false;
+    }
+
+    showToast(pendingSeerahCleared
+        ? 'تم نقل نص السيرة إلى المصمم.'
+        : 'تم نقل نص السيرة، لكن تعذر حذف النسخة المؤقتة.');
+    document.querySelector('.main-content').scrollIntoView({ behavior: 'smooth' });
+}
+
 function showSalatModal() {
     const modal = document.getElementById('salatModal');
     if (modal) modal.style.display = 'flex';
@@ -1698,14 +1749,22 @@ function downloadCanvasImage(filename) {
 }
 
 function downloadCard() {
+    const filenamePrefix = getCardDownloadPrefix();
     const filename = cardPages.length > 1
-        ? `hadith-card-${currentCardPage + 1}-of-${cardPages.length}`
-        : 'hadith-card';
+        ? `${filenamePrefix}-${currentCardPage + 1}-of-${cardPages.length}`
+        : filenamePrefix;
     downloadCanvasImage(filename);
+}
+
+function getCardDownloadPrefix() {
+    return document.getElementById('cardSource').value.startsWith('السيرة النبوية')
+        ? 'seerah-card'
+        : 'hadith-card';
 }
 
 async function downloadAllCards() {
     const originalPage = currentCardPage;
+    const filenamePrefix = getCardDownloadPrefix();
     let downloadSucceeded = true;
     for (let index = 0; index < cardPages.length; index += 1) {
         currentCardPage = index;
@@ -1720,7 +1779,7 @@ async function downloadAllCards() {
                 }
                 const link = document.createElement('a');
                 const objectUrl = URL.createObjectURL(blob);
-                link.download = `hadith-card-${index + 1}-of-${cardPages.length}.${extension}`;
+                link.download = `${filenamePrefix}-${index + 1}-of-${cardPages.length}.${extension}`;
                 link.href = objectUrl;
                 link.click();
                 setTimeout(() => {
@@ -2450,6 +2509,7 @@ editorHistory.push(captureProjectState());
 updateUndoButton();
 loadPendingAdhkar();
 loadPendingHadith();
+loadPendingSeerah();
 if (window.location.hash === '#library') openBukhariLibrary();
 [
     'cardText', 'cardSource', 'themeSelect', 'formatSelect', 'bgColor',

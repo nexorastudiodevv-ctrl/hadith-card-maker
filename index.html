@@ -110,6 +110,7 @@
           <button type="button" id="openLibraryBtn" class="library-trigger">
             <span>المكتبة الإسلامية</span> 📚
           </button>
+          <a class="library-trigger" href="seerah.html">السيرة النبوية ﷺ</a>
           <a class="library-trigger" href="adhkar.html">أذكار الصباح والمساء ☀</a>
           <a
             class="play-download"
@@ -140,25 +141,25 @@
         <!-- قسم التحكم (Sidebar) -->
         <aside class="editor-sidebar">
           <section class="control-group">
-            <h3><span class="icon">📝</span> محتوى الحديث</h3>
-            <label for="cardText">نص الحديث الشريف:</label>
+            <h3><span class="icon">📝</span> محتوى البطاقة</h3>
+            <label for="cardText">النص:</label>
             <textarea
               id="cardText"
-              placeholder="اكتب الحديث هنا..."
+              placeholder="اكتب الحديث أو النص هنا..."
               oninput="drawCanvas()"
-              aria-label="نص الحديث الشريف"
+              aria-label="نص البطاقة"
             >
 قال رسول الله ﷺ: "إنما الأعمال بالنيات، وإنما لكل امرئ ما نوى..."</textarea
             >
 
-            <label for="cardSource">المصدر أو الراوي:</label>
+            <label for="cardSource">المصدر أو العنوان:</label>
             <input
               type="text"
               id="cardSource"
-              placeholder="مثلاً: رواه البخاري"
+              placeholder="مثلاً: رواه البخاري أو عنوان الفصل"
               value="متفق عليه"
               oninput="drawCanvas()"
-              aria-label="مصدر الحديث أو الراوي"
+              aria-label="مصدر النص أو عنوانه"
             />
           </section>
 

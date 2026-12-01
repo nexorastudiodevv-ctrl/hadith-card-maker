@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#043927" />
+    <meta
+      name="description"
+      content="اقرأ فصولًا موجزة من السيرة النبوية، وابحث فيها أو انسخها أو استخدمها في تصميم بطاقة."
+    />
+    <link rel="canonical" href="https://hadith.nexorastudio-eg.com/seerah.html" />
+    <link rel="icon" type="image/png" href="icons.png" />
+    <link rel="manifest" href="manifest.json" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Tajawal:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="adhkar.css" />
+    <link rel="stylesheet" href="seerah.css" />
+    <title>السيرة النبوية | المصمم النبوي</title>
+  </head>
+  <body>
+    <main class="app-wrapper adhkar-wrapper seerah-wrapper">
+      <header class="main-header adhkar-header">
+        <a class="adhkar-logo" href="index.html" aria-label="العودة إلى المصمم النبوي">
+          <img src="icons.png" alt="" />
+        </a>
+        <h1>السيرة النبوية</h1>
+        <p>محطات من حياة رسول الله محمد ﷺ، في فصول موجزة للقراءة والتدبر</p>
+        <a class="adhkar-back-link" href="index.html">العودة إلى المصمم النبوي</a>
+      </header>
+
+      <section class="adhkar-page seerah-page" aria-labelledby="seerahTitle">
+        <div class="adhkar-intro">
+          <h2 id="seerahTitle">من المولد إلى الوفاة</h2>
+          <p>
+            عرض تعريفي موجز، مع الإشارة إلى مصادر الآيات والأحاديث. وتُذكر بعض التواريخ
+            والأخبار التاريخية على وجه التقريب؛ لاختلاف الروايات فيها.
+          </p>
+          <button type="button" id="designSeerahSeries" class="seerah-action seerah-series-action">
+            صمّم السيرة كاملة كسلسلة بطاقات
+          </button>
+        </div>
+
+        <div class="seerah-controls">
+          <label class="sr-only" for="seerahSearch">البحث في فصول السيرة</label>
+          <input id="seerahSearch" type="search" placeholder="ابحث في فصول السيرة..." autocomplete="off" />
+        </div>
+        <p id="seerahStatus" class="adhkar-status" role="status" aria-live="polite"></p>
+        <nav id="seerahContents" class="seerah-contents" aria-label="فصول السيرة"></nav>
+        <div id="seerahList" class="seerah-list"></div>
+      </section>
+
+      <footer class="main-footer adhkar-footer">
+        <p>موقع المصمم النبوي</p>
+        <a href="https://hadith.nexorastudio-eg.com/">hadith.nexorastudio-eg.com</a>
+      </footer>
+    </main>
+    <script src="seerah.js"></script>
+  </body>
+</html>
