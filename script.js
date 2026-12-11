@@ -2398,7 +2398,13 @@ async function copyTextToClipboard(text) {
     }
 }
 
-document.getElementById('openLibraryBtn')?.addEventListener('click', openBukhariLibrary);
+document.getElementById('openLibraryBtn')?.addEventListener('click', () => {
+    if (window.matchMedia('(max-width: 768px)').matches) {
+        window.location.href = 'hadith-library.html?source=bukhari';
+        return;
+    }
+    openBukhariLibrary();
+});
 document.getElementById('closeLibraryBtn')?.addEventListener('click', closeBukhariLibrary);
 const libraryDragHandle = document.getElementById('libraryDragHandle');
 let libraryDragStartY = 0;
